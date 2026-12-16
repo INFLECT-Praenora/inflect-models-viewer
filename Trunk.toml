@@ -1,0 +1,6 @@
+[build]
+target = "index.html"
+dist = "dist"
+# GitHub Pages serves the site under /<repository name>/; the deploy workflow
+# passes --public-url for that. Locally `trunk serve` uses "/".
+public_url = "/"
