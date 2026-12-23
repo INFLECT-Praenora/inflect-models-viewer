@@ -707,7 +707,7 @@ dependencies = [
 
 [[package]]
 name = "inflect-models-viewer"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "antimony-rs",
  "console_error_panic_hook",
