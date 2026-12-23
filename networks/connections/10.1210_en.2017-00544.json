@@ -1,0 +1,295 @@
+{
+  "doi": "10.1210/en.2017-00544",
+  "short": "Rao 2017",
+  "title": "Modeling the Sex Differences and Interindividual Variability in the Activity of the Hypothalamic-Pituitary-Adrenal Axis",
+  "area": "hpa_circadian",
+  "model": {
+    "name": "Light-entrained HPA axis model with glucocorticoid receptor dynamics, sex-specific parameter sets",
+    "formalism": "ODE: 3 hormones, 4 receptor species, 1 light-effect variable and two short chains of light transit compartments (the printed index does not fix their number), plus 1 equation for the acute stressor",
+    "host": "rat (nocturnal; male and proestrous female)",
+    "scope": "Circadian CRH-ACTH-corticosterone rhythm entrained by light, with glucocorticoid-receptor negative feedback; sex differences are carried only by three parameters (K_p1, K_p2, k_p3)."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1210_en.2017-00544_dc05db3952.pdf",
+      "what": "pp. 3-7 (Methods, Fig. 1-2 schematics, Tables 1-2); the main text holds no equations"
+    },
+    {
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx",
+      "what": "whole file, read as text extracted from the docx XML: Eq. 1-16 and their description"
+    },
+    {
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_table_1.docx",
+      "what": "whole file (cosinor results only, no interactions)"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/rao-2017-hpa-sex-differences/model.ant",
+      "what": "whole file, used to confirm the equations"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Every interaction term of Eq. 1-15 is listed. Sex differences are parameter values (K_p1, K_p2, k_p3), not nodes: estrogen and testosterone appear only in the Fig. 1 schematic and are not variables. The ACTH injection experiment is a one-off jump of the ACTH variable, so it adds no edge. The light transit compartments are lumped into the Light -> Light effect edge.",
+  "nodes": [
+    {
+      "id": "light",
+      "name": "Light",
+      "symbol": "light",
+      "kind": "signal",
+      "compartment": "environment",
+      "note": "Step function: 1 during the light phase, 0 in the dark."
+    },
+    {
+      "id": "light_effect",
+      "name": "Light effect (transduced light signal)",
+      "symbol": "light_effect",
+      "kind": "signal",
+      "compartment": "hypothalamus (SCN output)",
+      "note": "Delayed, saturating signal made from light through transit compartments; the papers attribute it to SCN output (vasopressin). The transit compartments are lumped into the Light edge."
+    },
+    {
+      "id": "CRH",
+      "name": "CRH",
+      "symbol": "CRH",
+      "kind": "hormone",
+      "compartment": "hypothalamus",
+      "note": ""
+    },
+    {
+      "id": "ACTH",
+      "name": "ACTH",
+      "symbol": "ACTH",
+      "kind": "hormone",
+      "compartment": "pituitary",
+      "note": ""
+    },
+    {
+      "id": "CORT",
+      "name": "Corticosterone",
+      "symbol": "CORT",
+      "kind": "hormone",
+      "compartment": "plasma",
+      "note": "Rat glucocorticoid."
+    },
+    {
+      "id": "GRm",
+      "name": "Glucocorticoid receptor mRNA",
+      "symbol": "GR_mRNA",
+      "kind": "intracellular",
+      "compartment": "",
+      "note": ""
+    },
+    {
+      "id": "GR",
+      "name": "Glucocorticoid receptor (cytosolic)",
+      "symbol": "GR",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Free receptor."
+    },
+    {
+      "id": "DR",
+      "name": "Glucocorticoid-receptor complex (cytosolic)",
+      "symbol": "DR",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "DRN",
+      "name": "Glucocorticoid-receptor complex (nuclear)",
+      "symbol": "DR(N)",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "The species that carries the negative feedback."
+    },
+    {
+      "id": "stressor",
+      "name": "Acute stressor",
+      "symbol": "stress",
+      "kind": "signal",
+      "compartment": "",
+      "note": "A bolus that decays exponentially (Eq. 14); generic, not a named stressor."
+    },
+    {
+      "id": "chronic_stress",
+      "name": "Chronic stress",
+      "symbol": "k_p1 (raised)",
+      "kind": "signal",
+      "compartment": "",
+      "note": "Not a variable: represented as a fixed rise of the CRH synthesis constant k_p1 ('intermediate' and 'high' levels)."
+    }
+  ],
+  "edges": [
+    {
+      "source": "light",
+      "target": "light_effect",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Light, delayed by about 1-2 hours through a chain of transit compartments, produces the light-effect signal with a saturating (Hill) response; a delayed darkness signal speeds the removal of the signal after lights-off.",
+      "term": "k_us*light_TCsynth^n/(K_M,us^n + light_TCsynth^n) - k_deg,us*light_effect*(1 + k_eff*light_TCdeg) in d(light_effect)/dt; light and light_deg enter the transit chains",
+      "where": "Eq. 1-6, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "light_effect",
+      "target": "CRH",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "The light-effect signal speeds up CRH degradation (nocturnal rat: light suppresses the HPA axis).",
+      "term": "-V_d1*CRH*(1 + light_effect/(1 + light_effect))/(K_d1 + CRH) in dCRH/dt",
+      "where": "Eq. 7, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "CRH",
+      "target": "ACTH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "CRH drives ACTH release from the pituitary (first order in CRH).",
+      "term": "k_p2*K_p2*CRH/(K_p2 + DR(N)) in dACTH/dt",
+      "where": "Eq. 8, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "ACTH",
+      "target": "CORT",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ACTH drives corticosterone synthesis by the adrenal gland; the rate constant k_p3 is the 'adrenal sensitivity'.",
+      "term": "k_p3*ACTH in dCORT/dt",
+      "where": "Eq. 9, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "DRN",
+      "target": "CRH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers CRH synthesis (negative feedback at the hypothalamus; a smaller K_p1 means stronger feedback).",
+      "term": "k_p1*K_p1/(K_p1 + DR(N)) in dCRH/dt",
+      "where": "Eq. 7, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "DRN",
+      "target": "ACTH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers CRH-driven ACTH synthesis (negative feedback at the pituitary; a smaller K_p2 means stronger feedback).",
+      "term": "k_p2*K_p2*CRH/(K_p2 + DR(N)) in dACTH/dt",
+      "where": "Eq. 8, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "DRN",
+      "target": "GRm",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers transcription of the receptor's own mRNA.",
+      "term": "k_syn,GRm*(1 - DR(N)/(IC50_GRm + DR(N))) in dGR_mRNA/dt",
+      "where": "Eq. 10, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "GRm",
+      "target": "GR",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Receptor mRNA is translated into free cytosolic receptor.",
+      "term": "k_syn,GR*GR_mRNA in dGR/dt",
+      "where": "Eq. 11, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "CORT",
+      "target": "GR",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Corticosterone binds the free cytosolic receptor, removing it from the free pool (the hormone pool itself is not depleted in the model).",
+      "term": "-k_on*CORT*GR in dGR/dt",
+      "where": "Eq. 11, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "GR",
+      "target": "DR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free receptor that has bound hormone becomes the cytosolic hormone-receptor complex.",
+      "term": "k_on*CORT*GR: loss in dGR/dt, gain in d(complex)/dt",
+      "where": "Eq. 11, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page) and Eq. 12, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "CORT",
+      "target": "DR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Corticosterone drives formation of the cytosolic hormone-receptor complex (it sets the rate of the receptor-to-complex step).",
+      "term": "k_on*CORT*GR in d(complex)/dt",
+      "where": "Eq. 12, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "DR",
+      "target": "DRN",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The cytosolic complex moves into the nucleus.",
+      "term": "k_T*(complex): loss in d(complex)/dt, gain in d(nuclear complex)/dt",
+      "where": "Eq. 12, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page) and Eq. 13, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "DRN",
+      "target": "GR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "A fraction r_f of the nuclear complex is recycled back to free cytosolic receptor.",
+      "term": "r_f*k_re*DR(N): loss in d(nuclear complex)/dt, gain in dGR/dt",
+      "where": "Eq. 11, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page) and Eq. 13, supplemental materials docx, section 'Description of the Model' (a Word file, so no fixed page)",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "stressor",
+      "target": "CRH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The acute stressor transiently raises CRH synthesis; the extra synthesis is still subject to the nuclear-complex feedback.",
+      "term": "k_p1*(1 + k_s*stress)*K_p1/(K_p1 + DR(N)) in dCRH/dt, with d(stress)/dt = -k_stress.out*stress",
+      "where": "Eq. 14-15, supplemental materials docx, section 'Regulatory Adaptation to Chronic Stress and Response to Acute Stressor'",
+      "basis": "supplement",
+      "file": "materials/10.1210_en.2017-00544_dc05db3952/supplements/user/en.2017-00544_supplemental_materials.docx"
+    },
+    {
+      "source": "chronic_stress",
+      "target": "CRH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Chronic stress is simulated by fixing the zero-order CRH synthesis constant k_p1 at a higher value (stronger central drive); it is a parameter change, not a dynamic variable.",
+      "term": "k_p1 raised in k_p1*K_p1/(K_p1 + DR(N)) of dCRH/dt",
+      "where": "Methods, 'Regulatory adaptation to chronic stress', pp. 5-6 (journal pp. 4021-4022); the 1.5x and 2x levels are named in the captions of Supplementary Figures S1-S2 (supplemental materials docx)",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1210_en.2017-00544_dc05db3952.pdf"
+    }
+  ],
+  "flags": [
+    "Equations were read from the supplemental docx by extracting its XML to text (the main PDF has none). A reviewer may want to open the Word file once to confirm the layout of Eq. 6-7.",
+    "Chronic stress is included as a node although it is only a fixed parameter change (k_p1 raised 1.5x or 2x). Drop the node and its edge if parameter-only inputs should not appear in the merged network.",
+    "Printed Eq. 13 removes the nuclear complex at r_f*k_re*DR(N) only (so all loss is recycling); the project model card adds an unrecycled loss (1-r_f)*k_re*DR(N). The card also squares the dark transit signal in the light-effect degradation term (keff*dark4^2) where printed Eq. 6 is linear. Neither changes any edge.",
+    "Eq. 4 uses an input 'light_deg' that the paper does not define; the model card takes it as 1 - light (darkness). The Light -> Light effect edge detail follows that reading."
+  ]
+}

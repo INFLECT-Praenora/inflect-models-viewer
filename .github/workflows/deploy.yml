@@ -44,7 +44,9 @@ jobs:
       - name: Model data
         run: |
           git clone --depth 1 "https://github.com/$DATABASE" "$RUNNER_TEMP/db"
-          cargo run --release --bin build_data -- --store models --db "$RUNNER_TEMP/db" --lookup --out data
+          cargo run --release --bin build_data -- --store models --db "$RUNNER_TEMP/db" \
+            --network networks --network-url "https://github.com/${{ github.repository }}/blob/main/networks/connections" \
+            --lookup --out data
 
       - name: Build
         run: trunk build --release --public-url "/${{ github.event.repository.name }}/"

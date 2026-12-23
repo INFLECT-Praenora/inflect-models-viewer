@@ -1,0 +1,560 @@
+{
+  "doi": "10.1152/physiolgenomics.00030.2024",
+  "short": "Li 2024",
+  "title": "Computational modeling of the synergistic role of GCN2 and the HPA axis in regulating the integrated stress response in the central circadian timing system",
+  "area": "hpa_circadian",
+  "model": {
+    "name": "SCN neurons with the GCN2-eIF2-alpha-ATF4 stress pathway, coupled to the HPA axis",
+    "formalism": "ODE: 11 equations per SCN neuron (3 for the stress pathway, 1 neurotransmitter, 7 clock variables; 500 cells with sampled parameters coupled through the locally averaged neurotransmitter) plus 7 HPA-axis equations",
+    "host": "mouse (nocturnal; wild type and GCN2 knockout)",
+    "scope": "The neurotransmitter that couples SCN neurons activates GCN2, eIF2-alpha and ATF4, which drive Per/Cry transcription; metabolic stress raises CRH and corticosterone, and corticosterone feeds back on neurotransmitter release in the SCN."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf",
+      "what": "pp. 2-5: Materials and Methods, Figure 1, Eqs. 1-12"
+    },
+    {
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx",
+      "what": "section \"Model Development\" (Suppl. Eqs. 1-22) and Table S1 (parameters); the .docx was unpacked and its text and equations read, nothing was run"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/li-2024-gcn2-isr-hpa/model.ant",
+      "what": "assignment rules and reactions of cell 0 and of the HPA axis (lines 21-119); third-party reconstruction with 3 cells, used only to confirm the connections"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "All interaction terms of the main-text Eqs. 2-12 and of Suppl. Eqs. 1-22 are listed; the replicated SCN neurons are lumped into one cell type. Left out: degradation, inactivation and dephosphorylation terms, constant synthesis terms. The GCN2 knockout and the uncoupled or self-coupled scenarios of Fig. 2 are parameter changes (total GCN2, coupling strength K, the link matrix) and add no connection.",
+  "nodes": [
+    {
+      "id": "Light",
+      "name": "Light",
+      "symbol": "Light(t)",
+      "kind": "signal",
+      "compartment": "",
+      "note": "Step input, 12 h light / 12 h dark; advanced by 6 h to simulate jet lag."
+    },
+    {
+      "id": "Stress",
+      "name": "Physiological stress (essential amino acid deficiency)",
+      "symbol": "Stress(t)",
+      "kind": "signal",
+      "compartment": "",
+      "note": "Metabolic stress sensed by the hypothalamus; given as a daily square wave in the active or the rest phase, or as a 3 h acute pulse."
+    },
+    {
+      "id": "SCN",
+      "name": "SCN neurons",
+      "symbol": "cell i (N cells)",
+      "kind": "cell",
+      "compartment": "SCN",
+      "note": "Population of heterogeneous SCN oscillator cells (500 in the simulations), not split into core and shell; lumped into one node. Without coupling the single cells are damped oscillators."
+    },
+    {
+      "id": "V",
+      "name": "SCN neurotransmitter (lumped VIP/AVP)",
+      "symbol": "V_i; F_i; Q_i; V(ensemble)",
+      "kind": "mediator",
+      "compartment": "SCN",
+      "note": "One generic neurotransmitter (\"neurotransmitter X (VIP/AVP)\" in Figure 1) that carries both the coupling between SCN neurons and the SCN output to the HPA axis."
+    },
+    {
+      "id": "GCN2a",
+      "name": "GCN2 (active)",
+      "symbol": "GCN2*",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": "Activated form of the kinase GCN2, sensor of the integrated stress response; the knockout is simulated by lowering total GCN2."
+    },
+    {
+      "id": "eIF2aP",
+      "name": "eIF2-alpha (phosphorylated)",
+      "symbol": "eIF2a^P",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": ""
+    },
+    {
+      "id": "ATF4",
+      "name": "ATF4",
+      "symbol": "ATF4",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": "Transcription factor of the integrated stress response."
+    },
+    {
+      "id": "n_PerCry_mRNA",
+      "name": "Per/Cry mRNA",
+      "symbol": "Per/Cry mRNA",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": "Lumped Period/Cryptochrome transcript of the molecular clock."
+    },
+    {
+      "id": "n_PERCRY",
+      "name": "PER/CRY protein",
+      "symbol": "PER/CRY",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": "Cytosolic PER/CRY protein complex."
+    },
+    {
+      "id": "n_PERCRY_nuc",
+      "name": "PER/CRY protein (nuclear)",
+      "symbol": "nucPER/CRY",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": ""
+    },
+    {
+      "id": "n_Bmal1_mRNA",
+      "name": "Bmal1 mRNA",
+      "symbol": "Bmal1 mRNA",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": ""
+    },
+    {
+      "id": "n_BMAL1",
+      "name": "BMAL1 protein",
+      "symbol": "BMAL1",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": "Cytosolic BMAL1 protein."
+    },
+    {
+      "id": "n_BMAL1_nuc",
+      "name": "BMAL1 protein (nuclear)",
+      "symbol": "nucBMAL1",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": ""
+    },
+    {
+      "id": "n_CLOCKBMAL1",
+      "name": "BMAL1/CLOCK",
+      "symbol": "CLOCK/BMAL1",
+      "kind": "intracellular",
+      "compartment": "SCN",
+      "note": "Transcriptionally active nuclear CLOCK/BMAL1 complex."
+    },
+    {
+      "id": "CRH",
+      "name": "CRH",
+      "symbol": "CRH",
+      "kind": "hormone",
+      "compartment": "hypothalamus",
+      "note": "Corticotropin-releasing hormone, output of the paraventricular nucleus."
+    },
+    {
+      "id": "ACTH",
+      "name": "ACTH",
+      "symbol": "ACTH",
+      "kind": "hormone",
+      "compartment": "pituitary",
+      "note": ""
+    },
+    {
+      "id": "CORT",
+      "name": "Corticosterone",
+      "symbol": "CORT",
+      "kind": "hormone",
+      "compartment": "adrenal",
+      "note": "Written CORT (glucocorticoids); the host is the mouse, so corticosterone. Circulating level."
+    },
+    {
+      "id": "GR_mRNA",
+      "name": "Glucocorticoid receptor mRNA",
+      "symbol": "RmRNA",
+      "kind": "intracellular",
+      "compartment": "hypothalamus/pituitary",
+      "note": "Receptor of the HPA-axis feedback sites (hypothalamus and pituitary), one lumped pool."
+    },
+    {
+      "id": "GR",
+      "name": "Glucocorticoid receptor (cytosolic)",
+      "symbol": "R",
+      "kind": "intracellular",
+      "compartment": "hypothalamus/pituitary",
+      "note": "Free cytosolic receptor."
+    },
+    {
+      "id": "DR",
+      "name": "Glucocorticoid-receptor complex (cytosolic)",
+      "symbol": "DR",
+      "kind": "intracellular",
+      "compartment": "hypothalamus/pituitary",
+      "note": ""
+    },
+    {
+      "id": "DRN",
+      "name": "Glucocorticoid-receptor complex (nuclear)",
+      "symbol": "DR(N)",
+      "kind": "intracellular",
+      "compartment": "hypothalamus/pituitary",
+      "note": ""
+    }
+  ],
+  "edges": [
+    {
+      "source": "SCN",
+      "target": "SCN",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "SCN neurons are coupled to themselves and to one another: each neuron senses the average neurotransmitter released by the neurons within a threshold distance (itself included), scaled by the coupling strength K; this coupling is what sustains and synchronises the otherwise damped cell oscillators. Population-level restatement of the neuropeptide coupling terms; the molecular edges onto Per/Cry mRNA carry the same coupling.",
+      "term": "Q_i = K·F_i; F_i = Σ_j A_ij·V_j,secreted / Σ_j A_ij; A_ij = 1 when the distance between cells i and j is below d",
+      "where": "Eqs. 7, 8 and 9, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "V",
+      "target": "GCN2a",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The neurotransmitter sensed by an SCN neuron activates its GCN2, from a fixed total pool of GCN2 (a hypothesis of the model).",
+      "term": "kGCN2·Q_i·(GCN2(T) − GCN2*_i) in dGCN2*_i/dt, with Q_i = K·F_i the sensed neurotransmitter",
+      "where": "Eq. 2, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "GCN2a",
+      "target": "eIF2aP",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Active GCN2 phosphorylates eIF2-alpha, from a fixed total pool of eIF2-alpha.",
+      "term": "keIF2a·GCN2*_i·(eIF2a(T) − eIF2a^P_i) in deIF2a^P_i/dt",
+      "where": "Eq. 3, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "eIF2aP",
+      "target": "ATF4",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Phosphorylated eIF2-alpha raises the translation of ATF4.",
+      "term": "kATF4·eIF2a^P_i in dATF4_i/dt",
+      "where": "Eq. 4, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "ATF4",
+      "target": "n_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ATF4 adds to the BMAL1/CLOCK activator of Per/Cry transcription in an SCN neuron (ATF4 binds the Per2 promoter).",
+      "term": "v1b·(CLOCK/BMAL1_i + vc1·ATF4_i^c)/(k1b·(1 + (nucPER/CRY_i/k1i)^p + CLOCK/BMAL1_i + vc1·ATF4_i^c)) in dPer/Cry mRNA_i/dt",
+      "where": "Eq. 5, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "Light",
+      "target": "n_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Light induces Per/Cry transcription in every SCN neuron, independently of BMAL1/CLOCK (linear in light here).",
+      "term": "vl·light(t) in dPer/Cry mRNA_i/dt",
+      "where": "Eq. 5, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "n_CLOCKBMAL1",
+      "target": "n_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The active BMAL1/CLOCK complex drives transcription of Per/Cry in each SCN neuron.",
+      "term": "v1b·(CLOCK/BMAL1_i + vc1·ATF4_i^c)/(k1b·(1 + (nucPER/CRY_i/k1i)^p + CLOCK/BMAL1_i + vc1·ATF4_i^c)) in dPer/Cry mRNA_i/dt",
+      "where": "Eq. 5, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "n_PERCRY_nuc",
+      "target": "n_PerCry_mRNA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Nuclear PER/CRY protein represses BMAL1/CLOCK-driven transcription of Per/Cry in each SCN neuron (the negative feedback loop of the clock).",
+      "term": "(nucPER/CRY/k1i)^p in the denominator of the Per/Cry transcription term of dPer/Cry mRNA/dt",
+      "where": "Eq. 5, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "n_PerCry_mRNA",
+      "target": "n_PERCRY",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Per/Cry mRNA is translated into the cytosolic PER/CRY protein complex in each SCN neuron.",
+      "term": "k2bm·Per/Cry mRNA^qm in dPER/CRY/dt",
+      "where": "Suppl. Eq. 10, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_PERCRY",
+      "target": "n_PERCRY_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cytosolic PER/CRY protein moves into the nucleus in each SCN neuron.",
+      "term": "k2tm·PER/CRY (loss in dPER/CRY/dt, gain in dnucPER/CRY/dt)",
+      "where": "Suppl. Eqs. 10 and 11, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_PERCRY_nuc",
+      "target": "n_PERCRY",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear PER/CRY protein is exported back to the cytosol in each SCN neuron.",
+      "term": "k3tm·nucPER/CRY (loss in dnucPER/CRY/dt, gain in dPER/CRY/dt)",
+      "where": "Suppl. Eqs. 10 and 11, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_PERCRY_nuc",
+      "target": "n_Bmal1_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Nuclear PER/CRY protein raises transcription of Bmal1 in each SCN neuron (the positive feedback loop of the clock).",
+      "term": "v4bm·nucPER/CRY^rm/(k4bm + nucPER/CRY^rm) in dBmal1 mRNA/dt",
+      "where": "Suppl. Eq. 12, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_Bmal1_mRNA",
+      "target": "n_BMAL1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Bmal1 mRNA is translated into cytosolic BMAL1 protein in each SCN neuron.",
+      "term": "k5bm·Bmal1 mRNA in dBMAL1/dt",
+      "where": "Suppl. Eq. 13, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_BMAL1",
+      "target": "n_BMAL1_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cytosolic BMAL1 protein moves into the nucleus in each SCN neuron.",
+      "term": "k5tm·BMAL1 (loss in dBMAL1/dt, gain in dnucBMAL1/dt)",
+      "where": "Suppl. Eqs. 13 and 14, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_BMAL1_nuc",
+      "target": "n_BMAL1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear BMAL1 protein is exported back to the cytosol in each SCN neuron.",
+      "term": "k6tm·nucBMAL1 (loss in dnucBMAL1/dt, gain in dBMAL1/dt)",
+      "where": "Suppl. Eqs. 13 and 14, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_BMAL1_nuc",
+      "target": "n_CLOCKBMAL1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear BMAL1 is converted into the transcriptionally active BMAL1/CLOCK complex in each SCN neuron.",
+      "term": "k6pm·nucBMAL1 (loss in dnucBMAL1/dt, gain in dCLOCK/BMAL1/dt)",
+      "where": "Suppl. Eqs. 14 and 15, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_CLOCKBMAL1",
+      "target": "n_BMAL1_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The active BMAL1/CLOCK complex is deactivated back to nuclear BMAL1 in each SCN neuron.",
+      "term": "k7pm·CLOCK/BMAL1 (loss in dCLOCK/BMAL1/dt, gain in dnucBMAL1/dt)",
+      "where": "Suppl. Eqs. 14 and 15, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "n_PERCRY",
+      "target": "V",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Cytosolic PER/CRY protein of an SCN neuron drives its release of the neurotransmitter.",
+      "term": "kvs1·(1 + kfb·CORT)·PER/CRY_i in dV_i/dt",
+      "where": "Eq. 6, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "CORT",
+      "target": "V",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Corticosterone raises neurotransmitter release by SCN neurons; this assumed feedback from the HPA axis is how stress reaches the SCN clock. Its strength kfb is 0 in the nominal parameter set and is raised in the stress simulations.",
+      "term": "kvs1·(1 + kfb·CORT)·PER/CRY_i in dV_i/dt",
+      "where": "Eq. 6, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "V",
+      "target": "CRH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The average neurotransmitter of all SCN neurons speeds up removal of CRH, which lowers CRH and passes the SCN rhythm on to the HPA axis.",
+      "term": "−Vd1·CRH/(Kd1 + CRH)·(1 + vcoe·(1 + V(ensemble))) in dCRH/dt, with V(ensemble) the mean of V_i over all cells (Eq. 11)",
+      "where": "Eq. 11, p. 4 and Eq. 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "Stress",
+      "target": "CRH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Physiological stress multiplies CRH production, scaled by the individual stress sensitivity ks.",
+      "term": "Stress(t)·Stress_coefficient·Kp1/(Kp1 + DR(N)) in dCRH/dt; in the supplement (ks·Stress)·kp1·Kp1/(Kp1 + DR(N)); Stress(t) from Eqs. 10.1-10.3",
+      "where": "Eqs. 10.1-10.3, p. 4 and Eq. 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "DRN",
+      "target": "CRH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers CRH production (glucocorticoid negative feedback on the hypothalamus).",
+      "term": "Stress(t)·Stress_coefficient·Kp1/(Kp1 + DR(N)) in dCRH/dt",
+      "where": "Eq. 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1152_physiolgenomics.00030.2024_0b1ed8c17e.pdf"
+    },
+    {
+      "source": "CRH",
+      "target": "ACTH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "CRH drives ACTH production by the pituitary.",
+      "term": "kp2·Kp2·CRH/(Kp2 + DR(N)) in dACTH/dt",
+      "where": "Suppl. Eq. 17, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "DRN",
+      "target": "ACTH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers CRH-driven ACTH production (glucocorticoid negative feedback on the pituitary).",
+      "term": "kp2·Kp2·CRH/(Kp2 + DR(N)) in dACTH/dt",
+      "where": "Suppl. Eq. 17, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "ACTH",
+      "target": "CORT",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ACTH drives corticosterone production by the adrenal.",
+      "term": "kp3·ACTH in dCORT/dt",
+      "where": "Suppl. Eq. 18, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "DRN",
+      "target": "GR_mRNA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers transcription of the glucocorticoid receptor gene (receptor down-regulation).",
+      "term": "ksyn,Rm·(1 − DR(N)/(IC50,Rm + DR(N))) in dRmRNA/dt",
+      "where": "Suppl. Eq. 19, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "GR_mRNA",
+      "target": "GR",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Glucocorticoid receptor mRNA is translated into free cytosolic receptor.",
+      "term": "ksyn,R·RmRNA in dR/dt",
+      "where": "Suppl. Eq. 20, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "CORT",
+      "target": "GR",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Corticosterone binds the free cytosolic receptor, which uses up free receptor.",
+      "term": "−kon·CORT·R in dR/dt",
+      "where": "Suppl. Eq. 20, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "GR",
+      "target": "DR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free receptor that has bound corticosterone becomes the cytosolic glucocorticoid-receptor complex.",
+      "term": "kon·CORT·R (loss in dR/dt, gain in dDR/dt)",
+      "where": "Suppl. Eqs. 20 and 21, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "CORT",
+      "target": "DR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Corticosterone drives formation of the cytosolic glucocorticoid-receptor complex; the hormone itself is not used up in the model.",
+      "term": "kon·CORT·R in dDR/dt",
+      "where": "Suppl. Eq. 21, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "DR",
+      "target": "DRN",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The cytosolic glucocorticoid-receptor complex moves into the nucleus.",
+      "term": "kT·DR (loss in dDR/dt, gain in dDR(N)/dt)",
+      "where": "Suppl. Eqs. 21 and 22, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    },
+    {
+      "source": "DRN",
+      "target": "GR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "A fraction of the nuclear complex is recycled to free cytosolic receptor.",
+      "term": "rf·kre·DR(N) (loss in dDR(N)/dt, gain in dR/dt)",
+      "where": "Suppl. Eqs. 20 and 22, section \"Model Development\" of the supplement (.docx, no page numbers)",
+      "basis": "supplement",
+      "file": "materials/10.1152_physiolgenomics.00030.2024_0b1ed8c17e/supplements/user/revise-GCN2-SCN-SupplMatl.docx"
+    }
+  ],
+  "flags": [
+    "The neurotransmitter is a single lumped variable V standing for VIP and/or AVP (\"Neurotransmitter X (VIP/AVP)\" in Figure 1). It is kept as its own node; in a merged network it plays the role that VIP (coupling within the SCN) and AVP (output to the HPA axis) have in Li 2021-2023.",
+    "The feedback of corticosterone on neurotransmitter release has strength kfb = 0 in the nominal parameter set (Table S1); the edge is active only in the simulations that raise kfb (Figs. 5B, 8, 9). The paper calls it hypothetical.",
+    "Equation numbers differ between the main text and the supplement (main Eqs. 2, 3, 4, 5 and 6 are Suppl. Eqs. 1, 2, 3, 9 and 4; main Eq. 12 is Suppl. Eq. 16), and the cross-references in the main text on p. 4 are off by one in places. \"where\" gives the main-text number and PDF page where the equation is printed there, otherwise the supplement number.",
+    "The CRH production term is printed without kp1 in the main text (Eq. 12, p. 5) and with it in the supplement (Suppl. Eq. 16). Same connections.",
+    "The cell-level self-edge of SCN neurons restates at population level the path neurotransmitter -> GCN2 -> eIF2-alpha -> ATF4 -> Per/Cry mRNA -> PER/CRY -> neurotransmitter; drop it if double counting matters.",
+    "The SCN is one compartment here (no core and shell), so its clock nodes carry the compartment \"SCN\" and their names are not repeated within the paper."
+  ]
+}

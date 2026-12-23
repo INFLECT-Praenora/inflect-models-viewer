@@ -1,0 +1,335 @@
+{
+  "doi": "10.1016/j.jtbi.2014.11.008",
+  "short": "Cooper 2015",
+  "title": "Modeling the effects of systemic mediators on the inflammatory phase of wound healing",
+  "area": "wound_macrophage",
+  "model": {
+    "name": "Inflammatory phase of wound healing with estrogen and cortisol",
+    "formalism": "ODE, 4 equations (Eqs. 1.11-1.14), with estrogen and cortisol as fixed inputs",
+    "host": "human skin wound (generic; relative units)",
+    "scope": "Pathogen, wound debris, activated neutrophils and activated macrophages in the inflammatory phase of a wound, and how estrogen and cortisol change their interactions."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf",
+      "what": "pp. 2-7: Fig. 1 p. 2, Table 1 and Eqs. 1.1-1.2 p. 3, Eqs. 1.3-1.10 p. 4, final Eqs. 1.11-1.14 p. 5, Tables 2-3 pp. 5-6"
+    },
+    {
+      "file": "materials/10.1016_j.jtbi.2014.11.008_41fd758e90/models/biomodels_BIOMD0000000855/5/Cooper2015.xml",
+      "what": "SBML: reaction ids, assignment rules and kinetic-law functions (read, not run), used to confirm the paper equations"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/cooper-2015-wound-healing-inflammation/model.ant",
+      "what": "whole file (Antimony text of the same BioModels model), used to confirm the paper equations"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Every interaction term of the final model (Eqs. 1.11-1.14) is listed, taken from the printed equations and confirmed term by term against the BioModels SBML and the model card. Left out on purpose: logistic pathogen growth, intrinsic decay of debris, neutrophils and macrophages, and the constant sources of resting cells. Resting neutrophils are not a node (the paper removes them by a quasi-steady-state assumption without writing their equation); resting monocytes are a node because their equation is written out (Eqs. 1.3-1.4) before it is reduced.",
+  "nodes": [
+    {
+      "id": "P",
+      "name": "Pathogen (generic)",
+      "symbol": "P",
+      "kind": "pathogen",
+      "compartment": "wound",
+      "note": ""
+    },
+    {
+      "id": "Pt",
+      "name": "Wound debris",
+      "symbol": "P_t",
+      "kind": "tissue",
+      "compartment": "wound",
+      "note": "Debris dumped into the wound at injury: platelets, red and white blood cells, damaged matrix, foreign bodies. Acts as the damage signal."
+    },
+    {
+      "id": "N",
+      "name": "Neutrophils (activated)",
+      "symbol": "N",
+      "kind": "cell",
+      "compartment": "wound",
+      "note": "Relative activity, not a cell count."
+    },
+    {
+      "id": "M",
+      "name": "Macrophages (activated)",
+      "symbol": "M",
+      "kind": "cell",
+      "compartment": "wound",
+      "note": "The paper describes these as classically activated, pro-inflammatory (M1) wound macrophages."
+    },
+    {
+      "id": "MR",
+      "name": "Monocytes",
+      "symbol": "M_R",
+      "kind": "cell",
+      "compartment": "wound",
+      "note": "Resting fixed tissue monocytes. Written as a variable in Eqs. 1.3-1.4, then removed by a quasi-steady-state assumption, so it is not a state variable of the final model."
+    },
+    {
+      "id": "Bbg",
+      "name": "Background immune mediators",
+      "symbol": "s_b, mu_b, k_bp, k_pb",
+      "kind": "mediator",
+      "compartment": "wound",
+      "note": "Local background immune response (e.g. antibodies). Not a state variable: quasi-steady-state term taken from Reynolds 2006."
+    },
+    {
+      "id": "E",
+      "name": "Estrogen",
+      "symbol": "E",
+      "kind": "hormone",
+      "compartment": "systemic",
+      "note": "Fixed input: E = 1 normal (pre-menopausal female), E = 0 none."
+    },
+    {
+      "id": "C",
+      "name": "Cortisol",
+      "symbol": "C",
+      "kind": "hormone",
+      "compartment": "systemic",
+      "note": "Fixed input: C = 0 normal, C = 140 ng/ml for stress-elevated cortisol."
+    }
+  ],
+  "edges": [
+    {
+      "source": "N",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Activated neutrophils phagocytose pathogen; estrogen increases the rate.",
+      "term": "- k_pn P N (1 + k_en E) in dP/dt",
+      "where": "Eq. 1.11, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "M",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Activated macrophages phagocytose pathogen; the rate is reduced by neutrophil activity and by cortisol and increased by estrogen.",
+      "term": "- k_pm P f_i2(M, N, C, C_m1) (1 + k_em E) in dP/dt",
+      "where": "Eq. 1.11, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "Bbg",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "The local background immune response destroys pathogen (saturating term).",
+      "term": "- k_pb s_b P / (mu_b + k_bp P) in dP/dt",
+      "where": "Eq. 1.11, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "N",
+      "target": "Pt",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Activated neutrophils clear wound debris; the text says estrogen increases the rate (see flag about the printed factor).",
+      "term": "- k_ptn P_t N (1 + k_en N) in dP_t/dt as printed; the text on p. 4 gives the factor as (1 + k_en E)",
+      "where": "Eq. 1.12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "M",
+      "target": "Pt",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Activated macrophages clear wound debris; the rate is reduced by neutrophil activity and by cortisol and increased by estrogen.",
+      "term": "- k_ptm P_t f_i2(M, N, C, C_m1) (1 + k_em E) in dP_t/dt",
+      "where": "Eq. 1.12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "N",
+      "target": "Pt",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Dying neutrophils add to the debris in the wound.",
+      "term": "+ mu_n N in dP_t/dt (and - mu_n N in dN/dt)",
+      "where": "Eqs. 1.12 and 1.14, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "MR",
+      "target": "M",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting tissue monocytes become activated macrophages at the activation rate set by debris, pathogen, macrophages and neutrophils.",
+      "term": "R_1 M_R (minus in dM_R/dt, plus in dM/dt); reduced to s_mr R_1 / (mu_mr + R_1) in dM/dt",
+      "where": "Eqs. 1.3-1.5, p. 4; Eq. 1.13, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "Pt",
+      "target": "M",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Wound debris activates resting monocytes into macrophages.",
+      "term": "k_mpt P_t in R_1",
+      "where": "Eq. 1.13 and R_1 definition, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "P",
+      "target": "M",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Pathogen activates resting monocytes into macrophages.",
+      "term": "k_mp P in R_1",
+      "where": "Eq. 1.13 and R_1 definition, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "M",
+      "target": "M",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Positive feedback: pro-inflammatory cytokines from activated macrophages activate more monocytes; estrogen weakens this loop.",
+      "term": "f_EM(k_mm, E) M in R_1, with f_EM(k_mm, E) = k_mm / (1 + (E/E_M_inf)^2)",
+      "where": "Eq. 1.13 and R_1 definition, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "N",
+      "target": "M",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Harmful by-products of neutrophil activity (e.g. reactive oxygen species) activate resting monocytes into macrophages.",
+      "term": "k_mn N in R_1",
+      "where": "Eq. 1.13 and R_1 definition, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "Pt",
+      "target": "N",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Wound debris activates resting neutrophils and draws them into the wound.",
+      "term": "k_npt P_t in R_2; dN/dt = f_EN(s_nr R_2 / (mu_nr + R_2), E) - ...",
+      "where": "Eq. 1.14 and R_2 definition, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "P",
+      "target": "N",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Pathogen activates resting neutrophils and draws them into the wound.",
+      "term": "k_np P in R_2",
+      "where": "Eq. 1.14 and R_2 definition, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "M",
+      "target": "N",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Activated macrophages remove neutrophils (apoptotic, debris-laden cells); the rate is reduced by neutrophil activity and by cortisol.",
+      "term": "- k_nm N f_i2(M, N, C, C_m1) in dN/dt",
+      "where": "Eq. 1.14, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "N",
+      "target": "M",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Neutrophil activity (oxidation of the wound environment) inhibits macrophage phagocytic activity against pathogen, debris and neutrophils; it does not lower macrophage number.",
+      "term": "f_i2(M, N, C, C_m1) = M / (1 + (N/N_inf)^2 + (C/C_m1)^2) in dP/dt, dP_t/dt and dN/dt",
+      "where": "Eqs. 1.11, 1.12, 1.14 and f_i2 definition, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "C",
+      "target": "M",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Cortisol inhibits both the activation of macrophages and their phagocytic activity (activation is inhibited more strongly).",
+      "term": "R_1 = f_c(k_mpt P_t + k_mp P + f_EM(k_mm, E) M + k_mn N, C, C_m2) with f_c(x, C, C_x) = x / (1 + (C/C_x)^2); (C/C_m1)^2 in the denominator of f_i2",
+      "where": "Eqs. 1.11-1.14 and definitions of R_1, f_c, f_i2, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "C",
+      "target": "N",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Cortisol inhibits the activation of neutrophils (weaker than its effect on macrophages; neutrophil phagocytosis is not affected).",
+      "term": "R_2 = f_c(k_npt P_t + k_np P, C, C_n)",
+      "where": "Eq. 1.14 and R_2 definition, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "E",
+      "target": "N",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Estrogen reduces the activation and influx of neutrophils into the wound.",
+      "term": "f_EN(x, E) = x / (1 + (E/E_N_inf)^2) applied to s_nr R_2 / (mu_nr + R_2) in dN/dt",
+      "where": "Eq. 1.14 and f_EN definition, p. 5; Eq. 1.7, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "E",
+      "target": "N",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Estrogen increases the phagocytic ability of neutrophils (their clearance of pathogen and, per the text, of debris); it acts on activity, not on neutrophil number.",
+      "term": "factor (1 + k_en E) on - k_pn P N in dP/dt",
+      "where": "Eq. 1.11, p. 5; text and Eq. 1.8, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "E",
+      "target": "M",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Estrogen increases the phagocytic ability of macrophages (their clearance of pathogen and debris); it acts on activity, not on macrophage number.",
+      "term": "factor (1 + k_em E) on - k_pm P f_i2(...) in dP/dt and on - k_ptm P_t f_i2(...) in dP_t/dt",
+      "where": "Eqs. 1.11-1.12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    },
+    {
+      "source": "E",
+      "target": "M",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Estrogen reduces the activation of further macrophages by macrophage-derived cytokines (weakens the macrophage self-activation loop).",
+      "term": "f_EM(k_mm, E) = k_mm / (1 + (E/E_M_inf)^2) replacing k_mm in R_1",
+      "where": "Eq. 1.13 and definitions of R_1 and f_EM, p. 5; Eq. 1.10, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2014.11.008_41fd758e90.pdf"
+    }
+  ],
+  "flags": [
+    "Debris removal by neutrophils: Eqs. 1.9 (p. 4) and 1.12 (p. 5) print the estrogen factor as (1 + k_en N), while the sentence introducing it (p. 4) writes (1 + k_en E). The BioModels SBML (function for reaction Debris_Destruction_Neutrophils, Cooper2015.xml lines 404-426 and reaction at line 1599) and the model card both encode (1 + ken*N), i.e. the printed form with no estrogen. The edge 'estrogen increases neutrophil phagocytic ability' is therefore certain for pathogen (Eq. 1.11) and rests on the text only for debris. A reviewer should decide which form is intended.",
+    "The BioModels file and the model card ship with E = 0 and C = 0; the paper's normal condition is E = 1, C = 0. This changes no edge but matters if the file is simulated.",
+    "Resting monocytes (M_R) and the background immune response are not state variables of the final four-equation model (both are quasi-steady-state reductions); they are kept as nodes so the source of macrophages and the background pathogen loss are visible.",
+    "Estrogen has edges of both signs onto neutrophils and onto macrophages: it lowers their activation/influx (or self-activation) and raises their phagocytic ability. These are separate terms in the model, not a contradiction.",
+    "Where one entity modulates another's activity (neutrophils, cortisol and estrogen acting on macrophage or neutrophil phagocytosis), the edge is drawn onto the cell whose activity is modulated and the affected processes are named in 'detail'.",
+    "Macrophage node is named 'Macrophages (activated)'; the paper says these are classically activated M1 macrophages, so a merge with 'Macrophages M1' from other papers may be wanted."
+  ]
+}

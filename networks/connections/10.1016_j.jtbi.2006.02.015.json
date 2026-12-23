@@ -1,0 +1,183 @@
+{
+  "doi": "10.1016/j.jtbi.2006.02.015",
+  "short": "Day 2006",
+  "title": "A reduced mathematical model of the acute inflammatory response II. Capturing scenarios of repeated endotoxin administration",
+  "area": "sepsis",
+  "model": {
+    "name": "Reduced model of the acute inflammatory response to repeated endotoxin administration",
+    "formalism": "ODE, 4 equations, with step-function dosing",
+    "host": "mouse (scenarios taken from mouse endotoxin experiments; variables are unit-free)",
+    "scope": "Response of activated phagocytes, tissue damage and an anti-inflammatory mediator to single or repeated endotoxin doses, used to explain endotoxin tolerance and potentiation."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf",
+      "what": "pp. 2-5: model description, Table 1 (p. 3), Eq. 1 (p. 3), Eqs. 2-4 with R, f and S (p. 4)"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/day-2006-repeated-endotoxin/model.ant",
+      "what": "project model card, lines 8-11: same four equations (used as a check)"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "All interaction terms of Eqs. 1-4 are listed. Not listed: first-order endotoxin clearance and the dosing input in Eq. 1 (no other variable acts on endotoxin), constant sources and decay terms.",
+  "nodes": [
+    {
+      "id": "PE",
+      "name": "Endotoxin (LPS)",
+      "symbol": "P_E",
+      "kind": "pathogen",
+      "compartment": "blood",
+      "note": "Injected endotoxin in mg/kg; given as one or more intravenous doses and cleared first-order. It replaces the live pathogen of Reynolds 2006."
+    },
+    {
+      "id": "N_rest",
+      "name": "Neutrophils",
+      "symbol": "N_R",
+      "kind": "cell",
+      "compartment": "",
+      "note": "The paper calls these resting phagocytes (neutrophils and macrophages). Assumed at quasi-steady state, so not a dynamic variable of the final equations; they appear only through the parameters s_nr (source) and mu_nr (decay)."
+    },
+    {
+      "id": "N_act",
+      "name": "Neutrophils (activated)",
+      "symbol": "N*",
+      "kind": "cell",
+      "compartment": "",
+      "note": "The paper calls this variable activated phagocytes (activated neutrophils and macrophages); it also stands for the early pro-inflammatory mediators they produce, such as TNF and IL-1."
+    },
+    {
+      "id": "D",
+      "name": "Tissue damage",
+      "symbol": "D",
+      "kind": "tissue",
+      "compartment": "",
+      "note": "Marker of tissue damage/dysfunction; damaged tissue also acts as a pro-inflammatory signal (e.g. HMGB-1 release)."
+    },
+    {
+      "id": "CA",
+      "name": "Anti-inflammatory mediators",
+      "symbol": "C_A",
+      "kind": "mediator",
+      "compartment": "",
+      "note": "IL-10, TGF-beta, cortisol lumped into one slow anti-inflammatory mediator."
+    }
+  ],
+  "edges": [
+    {
+      "source": "PE",
+      "target": "N_act",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Endotoxin activates resting phagocytes; this is the stimulus that starts the inflammatory cascade.",
+      "term": "k_npe P_E inside R = (k_npe P_E + k_nd D + k_nn N*)/(1 + (C_A/c_inf)^2), in s_nr R/(k_nr + R) of dN*/dt",
+      "where": "Eq. 2 and the definition of R, p. 4; parameter rows in Table 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "N_rest",
+      "target": "N_act",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting phagocytes are converted into activated phagocytes at the saturating activation rate R.",
+      "term": "s_nr R/(k_nr + R) in dN*/dt as printed (k_nr read as mu_nr, see flags); derived in Reynolds 2006 from N_R -> N* at rate R with N_R at quasi-steady state",
+      "where": "Eq. 2, p. 4; rows s_nr and mu_nr in Table 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "N_act",
+      "target": "N_act",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Activated phagocytes, through the pro-inflammatory cytokines they release, activate further resting phagocytes (positive feedback).",
+      "term": "k_nn N* inside R = (k_npe P_E + k_nd D + k_nn N*)/(1 + (C_A/c_inf)^2)",
+      "where": "Eq. 2 and the definition of R, p. 4; parameter rows in Table 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "D",
+      "target": "N_act",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Damaged tissue releases pro-inflammatory signals that activate resting phagocytes.",
+      "term": "k_nd D inside R = (k_npe P_E + k_nd D + k_nn N*)/(1 + (C_A/c_inf)^2)",
+      "where": "Eq. 2 and the definition of R, p. 4; parameter rows in Table 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "CA",
+      "target": "N_act",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Anti-inflammatory mediators inhibit every route of phagocyte activation (by endotoxin, by damage and by already activated phagocytes).",
+      "term": "division by 1 + (C_A/c_inf)^2 in R = (k_npe P_E + k_nd D + k_nn N*)/(1 + (C_A/c_inf)^2)",
+      "where": "Eq. 2 and the definition of R, p. 4; parameter rows in Table 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "N_act",
+      "target": "D",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated phagocytes cause collateral tissue damage, with a steep (Hill exponent 6) saturating dependence on their level.",
+      "term": "k_dn f(N*)^6/(x_dn^6 + f(N*)^6) in dD/dt",
+      "where": "Eq. 3, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "CA",
+      "target": "D",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Anti-inflammatory mediators lower the damage that activated phagocytes cause.",
+      "term": "f(N*) replacing N* in the damage term of dD/dt, with f(V) = V/(1 + (C_A/c_inf)^2)",
+      "where": "Eq. 3, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "N_act",
+      "target": "CA",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated phagocytes induce production of the anti-inflammatory mediators (saturating).",
+      "term": "k_cn f(N* + k_cnd D)/(1 + f(N* + k_cnd D)) in dC_A/dt",
+      "where": "Eq. 4, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "D",
+      "target": "CA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Tissue damage induces production of the anti-inflammatory mediators; k_cnd sets its strength relative to activated phagocytes.",
+      "term": "k_cnd D inside k_cn f(N* + k_cnd D)/(1 + f(N* + k_cnd D)) in dC_A/dt",
+      "where": "Eq. 4, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    },
+    {
+      "source": "CA",
+      "target": "CA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Anti-inflammatory mediators inhibit their own induction by activated phagocytes and damage (negative feedback).",
+      "term": "f(.) applied to N* + k_cnd D in the production term of dC_A/dt, with f(V) = V/(1 + (C_A/c_inf)^2)",
+      "where": "Eq. 4, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.015_556dfe312b.pdf"
+    }
+  ],
+  "flags": [
+    "Eq. 2 as printed (p. 4) has 'k_nr + R' in the denominator. Table 1 lists no k_nr, only mu_nr (decay of resting phagocytes); Reynolds 2006 Eq. 10 and the project model card use mu_nr. Treated as a misprint for mu_nr; it does not change any connection.",
+    "Resting phagocytes ('Neutrophils', N_R) are not a state variable of Eqs. 1-4; they are kept as a node because Table 1 gives their source and decay parameters. Drop the node if the merged network should hold dynamic variables only.",
+    "The paper says N* is 'comparable to phagocytic immune cells or early pro-inflammatory cytokines such as TNF and IL-1'; it compares N* with serum TNF in the experiments."
+  ]
+}

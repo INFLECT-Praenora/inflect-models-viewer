@@ -1,0 +1,306 @@
+{
+  "doi": "10.1080/07420528.2018.1498098",
+  "short": "Rao 2018",
+  "title": "Modeling the influence of chronopharmacological administration of synthetic glucocorticoids on the hypothalamic-pituitary-adrenal axis",
+  "area": "hpa_circadian",
+  "model": {
+    "name": "Light-entrained HPA axis model with glucocorticoid receptor dynamics and synthetic glucocorticoid dosing",
+    "formalism": "ODE: 3 hormones, 4 receptor species, 1 light-effect variable and two chains of 3 light transit compartments, plus 1 to 7 pharmacokinetic equations depending on the dosing route",
+    "host": "human (diurnal)",
+    "scope": "Circadian CRH-ACTH-cortisol rhythm entrained by a 12 h light/12 h dark cycle, and how a once-daily intravenous or oral synthetic glucocorticoid changes it by competing for the glucocorticoid receptor."
+  },
+  "sources_read": [
+    {
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.txt",
+      "what": "Methods, lines 18-135: Eq. 1-23 and their description"
+    },
+    {
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml",
+      "what": "MathML of Eq. 7, 17, 18, 20, 21 checked (signs and brackets)"
+    },
+    {
+      "file": "materials/10.1080_07420528.2018.1498098_bcbe59457d/supplements/figshare/icbi_a_1498098_sm8609.pdf",
+      "what": "pp. 1-3 (parameter table, Supplementary Figure 1)"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/rao-2018-hpa-chronopharmacology/model.ant",
+      "what": "whole file, used to confirm the equations"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Every interaction term of Eq. 1-21 is listed. The CRH stimulation test is a one-off jump of the CRH variable, so it adds no edge. Drug elimination (first order) is natural loss, not an edge. The light and drug transit compartments are lumped into single edges. The collection holds no PDF of the article, so 'where' gives equation number and section instead of a page.",
+  "nodes": [
+    {
+      "id": "light",
+      "name": "Light",
+      "symbol": "light",
+      "kind": "signal",
+      "compartment": "environment",
+      "note": "Step function: 1 during the light phase, 0 in the dark."
+    },
+    {
+      "id": "light_effect",
+      "name": "Light effect (transduced light signal)",
+      "symbol": "light_effect",
+      "kind": "signal",
+      "compartment": "hypothalamus (SCN output)",
+      "note": "Delayed, saturating signal made from light through transit compartments; the papers attribute it to SCN output (vasopressin). The transit compartments are lumped into the Light edge."
+    },
+    {
+      "id": "CRH",
+      "name": "CRH",
+      "symbol": "CRH",
+      "kind": "hormone",
+      "compartment": "hypothalamus",
+      "note": ""
+    },
+    {
+      "id": "ACTH",
+      "name": "ACTH",
+      "symbol": "ACTH",
+      "kind": "hormone",
+      "compartment": "pituitary",
+      "note": ""
+    },
+    {
+      "id": "CORT",
+      "name": "Cortisol",
+      "symbol": "CORT",
+      "kind": "hormone",
+      "compartment": "plasma",
+      "note": "Human glucocorticoid."
+    },
+    {
+      "id": "GRm",
+      "name": "Glucocorticoid receptor mRNA",
+      "symbol": "GR_mRNA",
+      "kind": "intracellular",
+      "compartment": "",
+      "note": ""
+    },
+    {
+      "id": "GR",
+      "name": "Glucocorticoid receptor (cytosolic)",
+      "symbol": "GR",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Free receptor."
+    },
+    {
+      "id": "DR",
+      "name": "Glucocorticoid-receptor complex (cytosolic)",
+      "symbol": "GR_bound",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "DRN",
+      "name": "Glucocorticoid-receptor complex (nuclear)",
+      "symbol": "GR_bound(N)",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "The species that carries the negative feedback."
+    },
+    {
+      "id": "GC",
+      "name": "Synthetic glucocorticoid",
+      "symbol": "GC",
+      "kind": "drug",
+      "compartment": "plasma",
+      "note": "Generic synthetic glucocorticoid in the systemic circulation (pharmacokinetic constants taken from prednisolone)."
+    },
+    {
+      "id": "GC_GIT",
+      "name": "Synthetic glucocorticoid",
+      "symbol": "GC_GIT",
+      "kind": "drug",
+      "compartment": "gastrointestinal tract",
+      "note": "Oral dose awaiting absorption; the five transit compartments of the slow-release form are lumped into the absorption edge."
+    }
+  ],
+  "edges": [
+    {
+      "source": "light",
+      "target": "light_effect",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Light, delayed by about 1-2 hours through a chain of transit compartments, produces the light-effect signal with a saturating (Hill) response; a delayed darkness signal speeds the removal of the signal after lights-off.",
+      "term": "k_us*light_TCsynth^n/(K_M,us^n + light_TCsynth^n) - k_deg,us*light_effect*(1 + k_eff*light_TCdeg) in d(light_effect)/dt; light and light_deg enter the transit chains",
+      "where": "Eq. 1-6, Methods, 'HPA Axis Mediators' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "light_effect",
+      "target": "CRH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The light-effect signal slows CRH degradation, so CRH rises in the light (diurnal human: light stimulates the HPA axis).",
+      "term": "-V_d1*CRH*(1 - light_effect/(1 + light_effect))/(K_d1 + CRH) in dCRH/dt",
+      "where": "Eq. 7, Methods, 'HPA Axis Mediators' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "CRH",
+      "target": "ACTH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "CRH drives ACTH release from the pituitary (first order in CRH).",
+      "term": "k_p2*K_p2*CRH/(K_p2 + GR_bound(N)) in dACTH/dt",
+      "where": "Eq. 8, Methods, 'HPA Axis Mediators' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "ACTH",
+      "target": "CORT",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ACTH drives cortisol synthesis by the adrenal gland; the rate constant k_p3 is the 'adrenal sensitivity'.",
+      "term": "k_p3*ACTH in dCORT/dt",
+      "where": "Eq. 9, Methods, 'HPA Axis Mediators' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "DRN",
+      "target": "CRH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers CRH synthesis (negative feedback at the hypothalamus; a smaller K_p1 means stronger feedback).",
+      "term": "k_p1*K_p1/(K_p1 + GR_bound(N)) in dCRH/dt",
+      "where": "Eq. 7, Methods, 'HPA Axis Mediators' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "DRN",
+      "target": "ACTH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers CRH-driven ACTH synthesis (negative feedback at the pituitary; a smaller K_p2 means stronger feedback).",
+      "term": "k_p2*K_p2*CRH/(K_p2 + GR_bound(N)) in dACTH/dt",
+      "where": "Eq. 8, Methods, 'HPA Axis Mediators' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "DRN",
+      "target": "GRm",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers transcription of the receptor's own mRNA.",
+      "term": "k_syn,GRm*(1 - GR_bound(N)/(IC50_GRm + GR_bound(N))) in dGR_mRNA/dt",
+      "where": "Eq. 10, Methods, 'HPA Axis Mediators' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "GRm",
+      "target": "GR",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Receptor mRNA is translated into free cytosolic receptor.",
+      "term": "k_syn,GR*GR_mRNA in dGR/dt",
+      "where": "Eq. 11, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "CORT",
+      "target": "GR",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Cortisol binds the free cytosolic receptor, removing it from the free pool (the hormone pool itself is not depleted in the model).",
+      "term": "-k_on*CORT*GR in dGR/dt",
+      "where": "Eq. 11, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "GR",
+      "target": "DR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free receptor that has bound hormone becomes the cytosolic hormone-receptor complex.",
+      "term": "k_on*CORT*GR: loss in dGR/dt, gain in d(complex)/dt",
+      "where": "Eq. 11, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page) and Eq. 12, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "CORT",
+      "target": "DR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Cortisol drives formation of the cytosolic hormone-receptor complex (it sets the rate of the receptor-to-complex step).",
+      "term": "k_on*CORT*GR in d(complex)/dt",
+      "where": "Eq. 12, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "DR",
+      "target": "DRN",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The cytosolic complex moves into the nucleus.",
+      "term": "k_T*(complex): loss in d(complex)/dt, gain in d(nuclear complex)/dt",
+      "where": "Eq. 12, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page) and Eq. 13, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "DRN",
+      "target": "GR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "A fraction r_f of the nuclear complex is recycled back to free cytosolic receptor.",
+      "term": "r_f*k_re*GR_bound(N): loss in d(nuclear complex)/dt, gain in dGR/dt",
+      "where": "Eq. 11, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page) and Eq. 13, Methods, 'Glucocorticoid Receptor Pharmacodynamics' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "GC_GIT",
+      "target": "GC",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "An oral dose is absorbed from the gut into the circulation: directly for the fast-acting form, through five transit compartments for the slow-acting form. An intravenous dose skips this step.",
+      "term": "k_a*GC_GIT in dGC/dt (fast oral, Eq. 16); k_a*GC_TC5 in dGC/dt with dGC_TC1 = k_at,1*(GC_GIT - GC_TC1), dGC_TC,i = k_at,i*(GC_TC,i-1 - GC_TC,i) (slow oral, Eq. 17-19)",
+      "where": "Eq. 15-19, Methods, 'Oral Administration' (article held as JATS XML/text only, no PDF page)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "GC",
+      "target": "GR",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "The synthetic glucocorticoid binds the free cytosolic receptor with the same affinity as cortisol, removing it from the free pool.",
+      "term": "-k_on*(CORT + GC)*GR in dGR/dt",
+      "where": "Eq. 20, Methods, 'Glucocorticoid Receptor Pharmacodynamics after GC Dosing' (JATS XML/text only)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    },
+    {
+      "source": "GC",
+      "target": "DR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The synthetic glucocorticoid adds to formation of the cytosolic hormone-receptor complex, which after nuclear entry strengthens the negative feedback on CRH and ACTH.",
+      "term": "k_on*(CORT + GC)*GR in d(complex)/dt",
+      "where": "Eq. 21, Methods, 'Glucocorticoid Receptor Pharmacodynamics after GC Dosing' (JATS XML/text only)",
+      "basis": "paper equation",
+      "file": "fulltext/10.1080_07420528.2018.1498098_bcbe59457d.xml"
+    }
+  ],
+  "flags": [
+    "Light acts with the opposite sign to the rodent papers of this lineage: here Eq. 7 has (1 - light_effect/(1+light_effect)), so light slows CRH degradation (diurnal human). Checked in the MathML. Do not merge this edge with the nocturnal 'light speeds CRH degradation' edge as if they agreed.",
+    "The prose of the Methods cites the pharmacokinetic equations by numbers that are off by two from the printed labels (it says 16-21 where the labels are 14-19). The 'where' entries use the printed labels.",
+    "Printed Eq. 13 writes k_T*DR and Eq. 21 writes dDR/dt, using the older symbol DR for what the rest of the paper calls GR_bound; read as the same species (the model card does the same).",
+    "The parameter table lists stressor constants (k_s, k_stress.out, k_imp) but no equation in this paper uses a stressor, so no stressor node is included."
+  ]
+}

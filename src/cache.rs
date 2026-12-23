@@ -76,6 +76,9 @@ pub struct ModelEntry {
     pub states: Vec<StateVariable>,
     pub validation: Option<Validation>,
     pub figures: Vec<Figure>,
+    /// The model's interaction network ([`crate::network::Network`]), for
+    /// [`file_url`]; empty if it has none.
+    pub network: String,
 }
 
 impl ModelEntry {

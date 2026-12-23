@@ -40,6 +40,13 @@ Each model has these tabs:
   to reproduce.
 - **Statistics**: the kind of model, and how many species, reactions,
   parameters, rules and so on it has.
+- **Network** (validated models that have one): which species changes which,
+  drawn as balls and sticks. An arrow means the source increases the target,
+  a bar that it decreases it, and a dashed line that one becomes the other.
+  Point at a species or a connection to see what it is, the model term that
+  encodes it and where in the paper that term is written; click to keep it,
+  and drag a species to move it. The same network is listed as tables below
+  the picture.
 - **Antimony** and **SBML**: the model itself, with a **Copy** button.
 
 To share a model, copy the address from your browser while it is open.
@@ -136,6 +143,20 @@ Models come from two places, and a label beside each name says which:
   [that project's instructions](https://github.com/INFLECT-Praenora/inflect-models-db/blob/main/CONTRIBUTING.md).
   New ones appear here after the daily rebuild.
 
+## Networks
+
+The Network tab draws the connection files in the [`networks`](networks)
+folder: one file per paper, written by hand from the paper's equations, that
+lists the model's species and which changes which. They are not derived from
+the SBML, so check a connection against the term and page it names. A file is
+joined to a validated model by its DOI, so the two models of one paper share
+one network.
+
+The files are copies from the INFLECT network demo by Michael Getz, kept here
+so that the website does not depend on a personal repository.
+[`networks/README.md`](networks/README.md) says where they come from and how to
+add or correct one.
+
 ## If something goes wrong
 
 | Problem | What to do |
@@ -153,8 +174,8 @@ Pages**, then **Run workflow**.
 
 ```
 models/ (this repository) ----+
-                              +--> build_data --> data/ --> website
-inflect-models-db ------------+
+inflect-models-db ------------+--> build_data --> data/ --> website
+networks/ (this repository) --+
 ```
 
 Any change to the `main` branch, including an uploaded model, starts
@@ -164,7 +185,8 @@ day. The workflow:
 1. runs the tests;
 2. runs the `build_data` tool, which reads every model, takes out its metadata
    and statistics, looks up papers in PubMed or Crossref where needed, converts
-   Antimony files to SBML, and writes it all to `data/`;
+   Antimony files to SBML, joins the networks to their models, and writes it
+   all to `data/`;
 3. builds the page and publishes it with GitHub Pages.
 
 The page has no server program behind it. It downloads the list of models once
@@ -187,12 +209,13 @@ To run it on your own computer, make the data first and then serve the page:
 git clone https://github.com/INFLECT-Praenora/inflect-models-viewer
 git clone https://github.com/INFLECT-Praenora/inflect-models-db
 cd inflect-models-viewer
-cargo run --release --bin build_data -- --store models --db ../inflect-models-db --lookup --out data
+cargo run --release --bin build_data -- --store models --db ../inflect-models-db --network networks --lookup --out data
 trunk serve --open
 ```
 
 Run `build_data` again after changing a model. Leave out `--db` to show only
-the models here, and `--lookup` to work offline.
+the models here, `--network` to leave out the networks, and `--lookup` to work
+offline.
 
 | File | What it does |
 |---|---|
@@ -200,6 +223,8 @@ the models here, and `--lookup` to work offline.
 | `src/search.rs` | the search |
 | `src/metadata.rs` | reads the metadata from an SBML file |
 | `src/stats.rs` | the statistics |
+| `src/network.rs` | the network files' format, and the layout of the drawing |
+| `src/network_view.rs` | the Network tab |
 | `src/transform.rs` | the rewrite options above the Antimony and SBML |
 | `src/antimony.rs` | tidies the Antimony converted from SBML |
 | `src/cache.rs` | the model index: its format, and downloading it |

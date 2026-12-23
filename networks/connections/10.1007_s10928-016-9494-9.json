@@ -1,0 +1,352 @@
+{
+  "doi": "10.1007/s10928-016-9494-9",
+  "short": "Smith 2016",
+  "title": "Quantifying the therapeutic requirements and potential for combination therapy to prevent bacterial coinfection during influenza",
+  "area": "influenza",
+  "model": {
+    "name": "Influenza and influenza-pneumococcus coinfection models under antiviral, immune and antibiotic therapy",
+    "formalism": "ODE; influenza model of 4 equations (Eqs. 1-4), coinfection model of 5 equations (Eqs. 5-9), therapy added as parameter scalings and extra terms (Eqs. 14-15)",
+    "host": "mouse (BALB/cJ)",
+    "scope": "Target-cell-limited influenza A infection of lung epithelium, followed by Streptococcus pneumoniae, with alveolar macrophages held at a constant number; oseltamivir, recombinant GM-CSF, ampicillin and clindamycin are added as therapy terms."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf",
+      "what": "pp. 3-8: Eqs. 1-15, Table 1, therapy sections"
+    },
+    {
+      "file": "materials/10.1007_s10928-016-9494-9_86b39a6b85/PMC5376398.1/0001_text.txt",
+      "what": "Methods and Results text (lines 64-194)"
+    },
+    {
+      "file": "materials/10.1007_s10928-016-9494-9_86b39a6b85/models/biomodels_MODEL1812040005/3/Smith2016.xml",
+      "what": "assignment and rate rules, lines 643-839 (confirm Eqs. 5-9)"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/smith-2016-influenza-coinfection-therapy/model.ant",
+      "what": "whole file (confirms Eqs. 5-9)"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "All interaction terms of Eqs. 1-9, 14 and 15 are listed, plus the therapy scalings stated in the text. Four edges from the node 'Antiviral (hypothetical alternative target)' come from the what-if simulations of Fig. 1b-d, for which the paper names the parameter that is changed but does not print the scaling formula. The BioModels file and the model card encode only the untreated coinfection model (Eqs. 5-9); the therapy parameters are declared there but not used in any rule. Supplementary Figs. S1-S3 are not in the collection and were not needed.",
+  "nodes": [
+    {
+      "id": "T",
+      "name": "Target cells (uninfected epithelium)",
+      "symbol": "T",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Susceptible epithelial cells"
+    },
+    {
+      "id": "I1",
+      "name": "Infected cells (eclipse)",
+      "symbol": "I1",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Infected, not yet producing virus"
+    },
+    {
+      "id": "I2",
+      "name": "Infected cells (productive)",
+      "symbol": "I2",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": ""
+    },
+    {
+      "id": "V",
+      "name": "Virus",
+      "symbol": "V",
+      "kind": "pathogen",
+      "compartment": "lung",
+      "note": "Influenza A/Puerto Rico/8/34 (H1N1), infectious virus (TCID50)"
+    },
+    {
+      "id": "P",
+      "name": "Bacteria",
+      "symbol": "P",
+      "kind": "pathogen",
+      "compartment": "lung",
+      "note": "Streptococcus pneumoniae (D39 for the parameters, A66.1 in the therapy data)"
+    },
+    {
+      "id": "MA",
+      "name": "Alveolar macrophages",
+      "symbol": "M_A*",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Not a state variable: held constant at 10^6 cells; the virus term scales down their effective number"
+    },
+    {
+      "id": "NAI",
+      "name": "Neuraminidase inhibitor (oseltamivir)",
+      "symbol": "epsilon_v, epsilon_t",
+      "kind": "drug",
+      "compartment": "",
+      "note": "Antiviral therapy"
+    },
+    {
+      "id": "AV_alt",
+      "name": "Antiviral (hypothetical alternative target)",
+      "symbol": "epsilon_v applied to beta, k, c or delta",
+      "kind": "drug",
+      "compartment": "",
+      "note": "What-if simulations of Fig. 1b-d only; not a specific drug"
+    },
+    {
+      "id": "GMCSF",
+      "name": "GM-CSF",
+      "symbol": "epsilon_g",
+      "kind": "drug",
+      "compartment": "lung",
+      "note": "Recombinant GM-CSF given intranasally as immunotherapy"
+    },
+    {
+      "id": "AMP",
+      "name": "Ampicillin",
+      "symbol": "epsilon_a",
+      "kind": "drug",
+      "compartment": "",
+      "note": "Lytic antibiotic"
+    },
+    {
+      "id": "CLI",
+      "name": "Clindamycin",
+      "symbol": "epsilon_c, epsilon_i",
+      "kind": "drug",
+      "compartment": "",
+      "note": "Protein-synthesis-inhibiting antibiotic"
+    }
+  ],
+  "edges": [
+    {
+      "source": "V",
+      "target": "T",
+      "relation": "infects",
+      "sign": "-",
+      "detail": "Virus infects susceptible epithelial cells, which removes them from the uninfected pool.",
+      "term": "-beta*T*V in dT/dt",
+      "where": "Eq. 1, p. 3 and Eq. 5, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "T",
+      "target": "I1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Newly infected target cells enter the eclipse phase.",
+      "term": "+beta*T*V in dI1/dt",
+      "where": "Eq. 2, p. 3 and Eq. 6, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "I1",
+      "target": "I2",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Eclipse-phase cells become virus-producing cells at rate k.",
+      "term": "-k*I1 in dI1/dt, +k*I1 in dI2/dt",
+      "where": "Eqs. 2-3, p. 3 and Eqs. 6-7, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "I2",
+      "target": "V",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Productively infected cells release virus.",
+      "term": "p*I2 in dV/dt",
+      "where": "Eq. 4, p. 3 and Eq. 8, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "P",
+      "target": "I1",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Bacteria add a toxic death rate to eclipse-phase infected cells (coinfection model only; reported to have little influence).",
+      "term": "-mu*P*I1 in dI1/dt",
+      "where": "Eq. 6, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "P",
+      "target": "I2",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Bacteria add a toxic death rate to productively infected cells (coinfection model only; reported to have little influence).",
+      "term": "-mu*P*I2 in dI2/dt",
+      "where": "Eq. 7, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "P",
+      "target": "V",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Bacteria increase virus production and release from productively infected cells; this term drives the viral rebound after bacterial invasion.",
+      "term": "p*I2*(1 + a_hat(P)) in dV/dt, with a_hat(P) = a*P^z",
+      "where": "Eq. 8, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "V",
+      "target": "P",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Virus raises the tissue carrying capacity for bacteria (more sites for bacterial adherence), allowing more bacterial growth; reported to have little influence.",
+      "term": "r*P*(1 - P/(K_P*(1 + psi*V))) in dP/dt",
+      "where": "Eq. 9, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "MA",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Alveolar macrophages phagocytose bacteria; the rate per macrophage falls as bacterial numbers rise (saturation function f).",
+      "term": "-gamma_MA*f(P,M_A*)*M_A**P*(1 - phi_hat(V)) in dP/dt, with f(P,M_A) = n^x*M_A/(P^x + n^x*M_A)",
+      "where": "Eq. 9, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "V",
+      "target": "MA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Virus lowers bacterial clearance by alveolar macrophages by up to the fraction phi (87% at day 7), a saturating function of viral load that the paper equates with alveolar macrophage depletion; this term drives bacterial invasion.",
+      "term": "(1 - phi_hat(V)) multiplying the phagocytosis term in dP/dt, with phi_hat(V) = phi*V/(K_PV + V)",
+      "where": "Eq. 9, p. 4",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "NAI",
+      "target": "V",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The neuraminidase inhibitor lowers virus production by productively infected cells with efficacy epsilon_v.",
+      "term": "p*(1 - epsilon_v)*I2 in dV/dt",
+      "where": "text, p. 6 (Dynamics under antiviral therapy); Fig. 1 caption, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "NAI",
+      "target": "T",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Under neuraminidase inhibitor therapy, target cells leave the susceptible pool at rate epsilon_t because they become protected from infection (attributed to innate responses such as interferon); the protected cells are not tracked. The minus sign is the effect on the susceptible pool; biologically it is protective.",
+      "term": "-epsilon_t*T in dT/dt",
+      "where": "Eq. 14, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "GMCSF",
+      "target": "MA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "GM-CSF therapy reduces the virus-induced loss of alveolar macrophages with efficacy epsilon_g, which restores bacterial clearance.",
+      "term": "phi_hat*(1 - epsilon_g) replacing phi_hat in dP/dt",
+      "where": "text, p. 7 (Dynamics under immunotherapy)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "AMP",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Ampicillin lyses bacteria at rate epsilon_a.",
+      "term": "-epsilon_a*P in dP/dt",
+      "where": "Eq. 15, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "CLI",
+      "target": "P",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Clindamycin reduces the bacterial replication rate with efficacy epsilon_c.",
+      "term": "(1 - epsilon_c)*r*P*(1 - P/K_P) in dP/dt",
+      "where": "Eq. 15, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "CLI",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Under clindamycin therapy an extra bacterial clearance at rate epsilon_i is added for the first 12 hours; the paper attributes it to additional immune responses, not to direct killing by the drug.",
+      "term": "-epsilon_i*P in dP/dt (epsilon_i replaces epsilon_a in Eq. 15)",
+      "where": "text below Eq. 15, p. 8; Table 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "AV_alt",
+      "target": "I1",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "What-if variant (Fig. 1b-d): an antiviral that lowers virus infectivity beta, so fewer target cells become infected.",
+      "term": "beta changed with efficacy epsilon_v = 60% (scaling formula not printed)",
+      "where": "text and Fig. 1 caption, p. 6",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "AV_alt",
+      "target": "I2",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "What-if variant (Fig. 1b-d): an antiviral that acts on the eclipse-phase rate k, slowing the transition of infected cells to virus production.",
+      "term": "k changed with efficacy epsilon_v = 60% (scaling formula not printed)",
+      "where": "text and Fig. 1 caption, p. 6",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "AV_alt",
+      "target": "V",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "What-if variant (Fig. 1b-d): an antiviral that acts on the virus clearance rate c.",
+      "term": "c changed with efficacy epsilon_v = 60% (scaling formula not printed)",
+      "where": "text and Fig. 1 caption, p. 6",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    },
+    {
+      "source": "AV_alt",
+      "target": "I2",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "What-if variant (Fig. 1b-d): a therapy that increases the clearance rate delta of productively infected cells.",
+      "term": "delta changed with efficacy epsilon_v = 60% (scaling formula not printed)",
+      "where": "text and Fig. 1 caption, p. 6",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1007_s10928-016-9494-9_86b39a6b85.pdf"
+    }
+  ],
+  "flags": [
+    "Virus -> Alveolar macrophages (inhibits) encodes the factor (1 - phi_hat(V)) on the macrophage phagocytosis term. Macrophages are a constant in this model, so the edge could equally be drawn as virus protecting bacteria; it was put on the macrophages because the paper equates the term with alveolar macrophage depletion.",
+    "Neuraminidase inhibitor -> Target cells: Eq. 14 removes target cells from the susceptible pool (they become protected). The sign '-' is the effect on the susceptible pool, not harm to the cells.",
+    "The four 'Antiviral (hypothetical alternative target)' edges are what-if simulations (Fig. 1b-d). The paper names the changed parameter (beta, k, c, delta) and the 60% efficacy but prints no formula, so the direction of each change is taken from the wording ('increase the rate of infected cell clearance', therapies 'directed against' replication or clearance). Drop them if only real therapies are wanted.",
+    "Clindamycin -> Bacteria (kills, epsilon_i) stands for 'additional immune responses under clindamycin treatment' (Table 1); no immune variable exists, so the edge is drawn from the drug.",
+    "Eq. 15 as printed uses the carrying capacity K_P without the (1 + psi*V) factor of Eq. 9; whether the virus effect on carrying capacity was dropped on purpose under antibiotics is not stated.",
+    "BioModels MODEL1812040005 is annotated with the human taxon (9606) although the paper's data and parameters are from mice."
+  ]
+}

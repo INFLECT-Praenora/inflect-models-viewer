@@ -1,0 +1,115 @@
+{
+  "_about": "Settings of build_network.py. 'areas': the disease areas, in the order of the viewer's seven colour-and-shape pairs; a connection file names one of the keys in its 'area' field. 'name_merges': node-name merges, keyed by '*' (everywhere), an area key, or a DOI (that paper only; the most specific wins); each maps a node label as written in a connection file to the label shown. A label is the node's name, plus ' [compartment]' when one paper uses the same name twice. 'name_merges_across_areas' is applied after that, to every paper: the same molecule worded differently in two disease areas. 'same_model': lists of DOIs that print the same model (a preprint and its journal version) and count once. 'edge_filter': for a paper that also holds a model that is not in this database, keep only the connections whose 'detail' starts with the text given.",
+  "areas": [
+    {
+      "key": "influenza",
+      "title": "Influenza and bacterial coinfection",
+      "short": "Influenza"
+    },
+    {
+      "key": "tuberculosis",
+      "title": "Tuberculosis",
+      "short": "Tuberculosis"
+    },
+    {
+      "key": "covid19",
+      "title": "COVID-19 (SARS-CoV-2)",
+      "short": "COVID-19"
+    },
+    {
+      "key": "sepsis",
+      "title": "Sepsis, trauma and acute systemic inflammation",
+      "short": "Sepsis and trauma"
+    },
+    {
+      "key": "wound_macrophage",
+      "title": "Wound healing and macrophage polarization",
+      "short": "Wound and macrophage"
+    },
+    {
+      "key": "hpa_circadian",
+      "title": "HPA axis and circadian regulation",
+      "short": "HPA and circadian"
+    },
+    {
+      "key": "immune_signalling",
+      "title": "Immune cell signalling and regulation",
+      "short": "Immune signalling"
+    }
+  ],
+  "name_merges": {
+    "*": {
+      "Background immune mediators": "Local non-specific immune response"
+    },
+    "influenza": {
+      "Lung inflammation (histology score)": "Lung inflammation"
+    },
+    "covid19": {
+      "Epithelial cells (resistant)": "Epithelial cells (interferon-resistant)"
+    },
+    "10.1016/j.jtbi.2006.02.016": {
+      "Neutrophils": "Phagocytes (resting)",
+      "Neutrophils (activated)": "Pro-inflammatory response (activated phagocytes)"
+    },
+    "10.1016/j.jtbi.2006.02.015": {
+      "Neutrophils": "Phagocytes (resting)",
+      "Neutrophils (activated)": "Pro-inflammatory response (activated phagocytes)"
+    },
+    "10.1016/j.jtbi.2014.11.008": {
+      "Macrophages (activated)": "Macrophages M1"
+    },
+    "hpa_circadian": {
+      "Corticosterone": "Cortisol/corticosterone",
+      "Cortisol": "Cortisol/corticosterone"
+    },
+    "10.1177/0748730417729929": {
+      "Cortisol [periphery]": "Cortisol/corticosterone",
+      "Cortisol [central (hypothalamus and pituitary)]": "Cortisol/corticosterone [central, delayed]",
+      "Glucocorticoid receptor (cytosolic) [central (hypothalamus and pituitary), cytosol]": "Glucocorticoid receptor (cytosolic)",
+      "Glucocorticoid-receptor complex (cytosolic) [central (hypothalamus and pituitary), cytosol]": "Glucocorticoid-receptor complex (cytosolic)",
+      "Glucocorticoid-receptor complex (nuclear) [central (hypothalamus and pituitary), nucleus]": "Glucocorticoid-receptor complex (nuclear)",
+      "Glucocorticoid receptor (cytosolic) [peripheral cell, cytosol]": "Glucocorticoid receptor (cytosolic) [peripheral tissue]",
+      "Glucocorticoid-receptor complex (cytosolic) [peripheral cell, cytosol]": "Glucocorticoid-receptor complex (cytosolic) [peripheral tissue]",
+      "Glucocorticoid-receptor complex (nuclear) [peripheral cell, nucleus]": "Glucocorticoid-receptor complex (nuclear) [peripheral tissue]",
+      "Per/Cry mRNA": "Per/Cry mRNA [peripheral tissue]",
+      "PER/CRY protein [peripheral cell, cytoplasm]": "PER/CRY protein [peripheral tissue]",
+      "PER/CRY protein [peripheral cell, nucleus]": "PER/CRY protein (nuclear) [peripheral tissue]",
+      "Bmal1 mRNA": "Bmal1 mRNA [peripheral tissue]",
+      "BMAL1 protein [peripheral cell, cytoplasm]": "BMAL1 protein [peripheral tissue]",
+      "BMAL1 protein [peripheral cell, nucleus]": "BMAL1 protein (nuclear) [peripheral tissue]",
+      "BMAL1/CLOCK": "BMAL1/CLOCK [peripheral tissue]"
+    },
+    "10.1177/07487304231188541": {
+      "Corticosterone (peripheral tissue)": "Cortisol/corticosterone [peripheral tissue]",
+      "Peripheral glucocorticoid receptor (cytosolic)": "Glucocorticoid receptor (cytosolic) [peripheral tissue]",
+      "Peripheral glucocorticoid-receptor complex (cytosolic)": "Glucocorticoid-receptor complex (cytosolic) [peripheral tissue]",
+      "Peripheral glucocorticoid-receptor complex (nuclear)": "Glucocorticoid-receptor complex (nuclear) [peripheral tissue]"
+    },
+    "10.1152/physiolgenomics.00030.2024": {
+      "Per/Cry mRNA": "Per/Cry mRNA [SCN]",
+      "PER/CRY protein": "PER/CRY protein [SCN]",
+      "PER/CRY protein (nuclear)": "PER/CRY protein (nuclear) [SCN]",
+      "Bmal1 mRNA": "Bmal1 mRNA [SCN]",
+      "BMAL1 protein": "BMAL1 protein [SCN]",
+      "BMAL1 protein (nuclear)": "BMAL1 protein (nuclear) [SCN]",
+      "BMAL1/CLOCK": "BMAL1/CLOCK [SCN]"
+    }
+  },
+  "name_merges_across_areas": {
+    "Cortisol": "Cortisol/corticosterone",
+    "IkBa (cytosol)": "IkB-alpha (free) [cytoplasm]",
+    "IkBa (nucleus)": "IkB-alpha (free) [nucleus]",
+    "IkBa mRNA": "IkB-alpha mRNA",
+    "IkBa-NF-kB complex (cytosol)": "IkB-alpha:NF-kB complex [cytoplasm]",
+    "IkBa-NF-kB complex (nucleus)": "IkB-alpha:NF-kB complex [nucleus]",
+    "NF-kB (cytosol)": "NF-kB (free) [cytoplasm]",
+    "NF-kB (nucleus)": "NF-kB (free) [nucleus]",
+    "IKK (active)": "IKK (active IkB kinase)",
+    "G-CSF (bound to neutrophil receptors)": "G-CSF (receptor-bound)",
+    "TNF-receptor complex": "TNF (receptor-bound)"
+  },
+  "same_model": [],
+  "edge_filter": {
+    "10.1371/journal.pone.0270779": "ODE half"
+  }
+}

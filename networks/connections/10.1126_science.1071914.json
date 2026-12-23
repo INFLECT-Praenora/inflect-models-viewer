@@ -1,0 +1,606 @@
+{
+  "doi": "10.1126/science.1071914",
+  "short": "Hoffmann 2002",
+  "title": "The IkB-NF-kB Signaling Module: Temporal Control and Selective Gene Activation",
+  "area": "immune_signalling",
+  "model": {
+    "name": "IkB-NF-kB signalling module (wild-type model built from three single-isoform models)",
+    "formalism": "ODE, 24 equations (2 for free NF-kB, 3 for IkB mRNAs, 6 for free IkB proteins, 6 for IkB:NF-kB complexes, 1 for IKK, 6 for IKK-containing complexes), mass-action kinetics, two compartments (cytoplasm and nucleus)",
+    "host": "mouse (embryonic fibroblasts; wild type and IkB knockouts)",
+    "scope": "Active IKK destroys the three IkB inhibitor proteins, which frees NF-kB to enter the nucleus; nuclear NF-kB switches on IkB-alpha transcription (negative feedback), while IkB-beta and IkB-epsilon are made at a constant rate and damp the oscillations."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1126_science.1071914_55e35b3f28.reviewed.9fc419624836.pdf",
+      "what": "the whole report (7 PDF pages). It describes the model in words (p. 2) and gives only the illustrative two-variable system of Fig. 1B; the model equations are not in it."
+    },
+    {
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf",
+      "what": "the paper's supporting online material. Supplement 1 'mathematical formulation', PDF pp. 2-6: all model equations. Supplement 2 'parameter determination', PDF pp. 7-13: parameter table, transport rules, simulation protocol. Page numbers in 'where' are pages of this PDF."
+    },
+    {
+      "file": "materials/10.1126_science.1071914_55e35b3f28/models/biomodels_BIOMD0000000140/3/BIOMD0000000140_url.xml",
+      "what": "BioModels SBML of the wild-type model: the list of 45 reactions (v1-v45), used to confirm each equation term"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/hoffmann-2002-nfkb-wild-type/model.ant",
+      "what": "project model card (path relative to project root), lines 25-72: the same 45 reactions in readable form. The IkB-alpha-only card (hoffmann-2002-nfkb-ikb-alpha-only) differs only in setting IkB-beta and IkB-epsilon transcription to zero."
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Every term of the supplement's equations is covered, and every term was found again in the SBML reactions. To keep the graph readable, the six enzyme-substrate intermediates (IKK bound to an IkB, and IKK bound to an IkB:NF-kB complex) are not nodes: the supplement itself treats IKK action as one enzymatic scheme E + S <-> ES -> E, so each is folded into an 'IKK kills ...' edge whose 'term' lists the binding and catalysis terms. A consequence not drawn: an IkB that is already bound to IKK can still bind NF-kB (same rate constants a4-a6). Not listed: constitutive mRNA synthesis and mRNA decay, constitutive degradation of free IkB (deg1), and the slow loss of active IKK (k02, 'adaptation'). The illustrative two-variable negative-feedback system of Fig. 1B (x, y) is abstract and is left out. The three IkB isoforms are kept apart because the model treats them differently: only IkB-alpha transcription is induced by NF-kB, and the isoforms differ in IKK kinetics and transport rates.",
+  "nodes": [
+    {
+      "id": "IKK",
+      "name": "IKK (active IkB kinase)",
+      "symbol": "IKK",
+      "kind": "intracellular",
+      "compartment": "cytoplasm",
+      "note": "The model input: stepped from 0 to 0.1 micromolar at stimulation, then slowly lost. TNF itself is not a variable."
+    },
+    {
+      "id": "NFkB_c",
+      "name": "NF-kB (free)",
+      "symbol": "NF-kB",
+      "kind": "intracellular",
+      "compartment": "cytoplasm",
+      "note": "One generic NF-kB dimer (p65:p50)."
+    },
+    {
+      "id": "NFkB_n",
+      "name": "NF-kB (free)",
+      "symbol": "NF-kBn",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "The transcriptionally active pool; the model output."
+    },
+    {
+      "id": "IkBa_t",
+      "name": "IkB-alpha mRNA",
+      "symbol": "IkBa_t",
+      "kind": "intracellular",
+      "compartment": "",
+      "note": "The SBML file places the transcripts in the nucleus."
+    },
+    {
+      "id": "IkBa_c",
+      "name": "IkB-alpha (free)",
+      "symbol": "IkBa",
+      "kind": "intracellular",
+      "compartment": "cytoplasm",
+      "note": ""
+    },
+    {
+      "id": "IkBa_n",
+      "name": "IkB-alpha (free)",
+      "symbol": "IkBa_n",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "IkBa_NFkB_c",
+      "name": "IkB-alpha:NF-kB complex",
+      "symbol": "IkBaNF-kB",
+      "kind": "intracellular",
+      "compartment": "cytoplasm",
+      "note": "NF-kB held inactive."
+    },
+    {
+      "id": "IkBa_NFkB_n",
+      "name": "IkB-alpha:NF-kB complex",
+      "symbol": "IkBa_nNF-kBn",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "IkBb_t",
+      "name": "IkB-beta mRNA",
+      "symbol": "IkBb_t",
+      "kind": "intracellular",
+      "compartment": "",
+      "note": "Made at a constant rate; the SBML file places the transcripts in the nucleus."
+    },
+    {
+      "id": "IkBb_c",
+      "name": "IkB-beta (free)",
+      "symbol": "IkBb",
+      "kind": "intracellular",
+      "compartment": "cytoplasm",
+      "note": ""
+    },
+    {
+      "id": "IkBb_n",
+      "name": "IkB-beta (free)",
+      "symbol": "IkBb_n",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "IkBb_NFkB_c",
+      "name": "IkB-beta:NF-kB complex",
+      "symbol": "IkBbNF-kB",
+      "kind": "intracellular",
+      "compartment": "cytoplasm",
+      "note": "NF-kB held inactive."
+    },
+    {
+      "id": "IkBb_NFkB_n",
+      "name": "IkB-beta:NF-kB complex",
+      "symbol": "IkBb_nNF-kBn",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "Counted as transcriptionally active when the paper plots nuclear NF-kB (Supplement 2, PDF p. 13)."
+    },
+    {
+      "id": "IkBe_t",
+      "name": "IkB-epsilon mRNA",
+      "symbol": "IkBe_t",
+      "kind": "intracellular",
+      "compartment": "",
+      "note": "Made at a constant rate; the SBML file places the transcripts in the nucleus."
+    },
+    {
+      "id": "IkBe_c",
+      "name": "IkB-epsilon (free)",
+      "symbol": "IkBe",
+      "kind": "intracellular",
+      "compartment": "cytoplasm",
+      "note": ""
+    },
+    {
+      "id": "IkBe_n",
+      "name": "IkB-epsilon (free)",
+      "symbol": "IkBe_n",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "IkBe_NFkB_c",
+      "name": "IkB-epsilon:NF-kB complex",
+      "symbol": "IkBeNF-kB",
+      "kind": "intracellular",
+      "compartment": "cytoplasm",
+      "note": "NF-kB held inactive."
+    },
+    {
+      "id": "IkBe_NFkB_n",
+      "name": "IkB-epsilon:NF-kB complex",
+      "symbol": "IkBe_nNF-kBn",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    }
+  ],
+  "edges": [
+    {
+      "source": "NFkB_c",
+      "target": "NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free NF-kB moves from the cytoplasm into the nucleus (import is much faster than export).",
+      "term": "-k1 NF-kB(t) + k01 NF-kBn(t) in NF-kB'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic NF-kB protein', supplement PDF p. 3; SBML reaction v13",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "IkBa_t",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Nuclear NF-kB switches on transcription of the IkB-alpha gene; this is the negative feedback of the module. IkB-beta and IkB-epsilon have no such term.",
+      "term": "tr2 NF-kBn(t)^2 in IkBa_t'(t) = tr2a + tr2 NF-kBn(t)^2 - tr3 IkBa_t(t)",
+      "where": "Supplement 1, 'IkB mRNA transcript levels', supplement PDF p. 4; SBML reaction v18",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBa_t",
+      "target": "IkBa_c",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "IkB-alpha mRNA is translated into free cytoplasmic IkB-alpha protein.",
+      "term": "tr1 IkBa_t(t) in IkBa'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic IkB proteins', supplement PDF p. 4; SBML reaction v25",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBa_c",
+      "target": "NFkB_c",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "IkB-alpha binds free cytoplasmic NF-kB and holds it inactive in the cytoplasm.",
+      "term": "-a4 IkBa(t) NF-kB(t) + d4 IkBaNF-kB(t) in NF-kB'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic NF-kB protein', supplement PDF p. 3; SBML reaction v1",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBa_c",
+      "target": "IkBa_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free IkB-alpha that binds NF-kB becomes part of the cytoplasmic IkB-alpha:NF-kB complex (reversible).",
+      "term": "a4 IkBa(t) NF-kB(t) - d4 IkBaNF-kB(t) in IkBaNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v1",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "NFkB_c",
+      "target": "IkBa_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free cytoplasmic NF-kB that is bound by IkB-alpha becomes part of the cytoplasmic IkB-alpha:NF-kB complex (reversible).",
+      "term": "a4 IkBa(t) NF-kB(t) - d4 IkBaNF-kB(t) in IkBaNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v1",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IKK",
+      "target": "IkBa_c",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active IKK binds free IkB-alpha and phosphorylates it, which leads to its degradation; IKK is released again.",
+      "term": "-a1 IKK(t) IkBa(t) + d1 IKKIkBa(t) in IkBa'(t); -r1 IKKIkBa(t) in IKKIkBa'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic IkB proteins' and 'Cytoplasmic IKK-IkB complexes', supplement PDF pp. 4 and 6; SBML reactions v24, v42",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IKK",
+      "target": "IkBa_NFkB_c",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active IKK binds the IkB-alpha:NF-kB complex and destroys the IkB-alpha in it; binding is faster and catalysis about five times faster than for free IkB-alpha.",
+      "term": "-a7 IKK(t) IkBaNF-kB(t) + d1 IKKIkBaNF-kB(t) in IkBaNF-kB'(t); -r4 IKKIkBaNF-kB(t) in IKKIkBaNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes' and 'Cytoplasmic IKK-IkB-NF-kB complexes', supplement PDF pp. 5-6; SBML reactions v36, v5",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBa_NFkB_c",
+      "target": "NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "NF-kB is set free when the IkB-alpha in the complex is destroyed (fast, IKK-driven; or slow, constitutive) or when the complex dissociates.",
+      "term": "+(r4 + d4) IKKIkBaNF-kB(t) + deg4 IkBaNF-kB(t) + d4 IkBaNF-kB(t) in NF-kB'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic NF-kB protein', supplement PDF p. 3; SBML reactions v5, v10, v1",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBa_c",
+      "target": "IkBa_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free IkB-alpha shuttles between cytoplasm and nucleus (import tp1, export tp2).",
+      "term": "tp1 IkBa(t) - tp2 IkBa_n(t) in IkBa_n'(t)",
+      "where": "Supplement 1, 'Free nuclear IkB proteins', supplement PDF p. 5; SBML reaction v27",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBa_n",
+      "target": "NFkB_n",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Nuclear IkB-alpha binds free nuclear NF-kB and so removes it from the active pool; with newly made IkB-alpha this is what shuts the response off.",
+      "term": "-a4 IkBa_n(t) NF-kBn(t) + d4 IkBa_nNF-kBn(t) in NF-kBn'(t)",
+      "where": "Supplement 1, 'Free nuclear NF-kB protein', supplement PDF p. 3; SBML reaction v14",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBa_n",
+      "target": "IkBa_NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear IkB-alpha that binds NF-kB becomes part of the nuclear IkB-alpha:NF-kB complex (reversible).",
+      "term": "a4 IkBa_n(t) NF-kBn(t) - d4 IkBa_nNF-kBn(t) in IkBa_nNF-kBn'(t)",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v14",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "IkBa_NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free nuclear NF-kB that is bound by IkB-alpha becomes part of the nuclear IkB-alpha:NF-kB complex (reversible).",
+      "term": "a4 IkBa_n(t) NF-kBn(t) - d4 IkBa_nNF-kBn(t) in IkBa_nNF-kBn'(t)",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v14",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBa_NFkB_n",
+      "target": "IkBa_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The nuclear IkB-alpha:NF-kB complex is exported to the cytoplasm, which carries NF-kB out of the nucleus (one way; the complex is not imported).",
+      "term": "-k2 IkBa_nNF-kBn(t) in IkBa_nNF-kBn'(t); +k2 IkBa_nNF-kBn(t) in IkBaNF-kB'(t)",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes' and 'Cytoplasmic IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v37",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBb_t",
+      "target": "IkBb_c",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "IkB-beta mRNA (made at a constant rate, not induced by NF-kB) is translated into free cytoplasmic IkB-beta protein.",
+      "term": "tr1 IkBb_t(t) in IkBb'(t); IkBb_t'(t) = tr2b - tr3 IkBb_t(t)",
+      "where": "Supplement 1, 'IkB mRNA transcript levels' and 'Free cytoplasmic IkB proteins', supplement PDF p. 4; SBML reaction v29",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBb_c",
+      "target": "NFkB_c",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "IkB-beta binds free cytoplasmic NF-kB and holds it inactive in the cytoplasm.",
+      "term": "-a5 IkBb(t) NF-kB(t) + d5 IkBbNF-kB(t) in NF-kB'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic NF-kB protein', supplement PDF p. 3; SBML reaction v2",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBb_c",
+      "target": "IkBb_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free IkB-beta that binds NF-kB becomes part of the cytoplasmic IkB-beta:NF-kB complex (reversible).",
+      "term": "a5 IkBb(t) NF-kB(t) - d5 IkBbNF-kB(t) in IkBbNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v2",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "NFkB_c",
+      "target": "IkBb_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free cytoplasmic NF-kB that is bound by IkB-beta becomes part of the cytoplasmic IkB-beta:NF-kB complex (reversible).",
+      "term": "a5 IkBb(t) NF-kB(t) - d5 IkBbNF-kB(t) in IkBbNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v2",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IKK",
+      "target": "IkBb_c",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active IKK binds free IkB-beta and phosphorylates it, which leads to its degradation (slower than for IkB-alpha).",
+      "term": "-a2 IKK(t) IkBb(t) + d2 IKKIkBb(t) in IkBb'(t); -r2 IKKIkBb(t) in IKKIkBb'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic IkB proteins' and 'Cytoplasmic IKK-IkB complexes', supplement PDF pp. 4 and 6; SBML reactions v28, v43",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IKK",
+      "target": "IkBb_NFkB_c",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active IKK binds the IkB-beta:NF-kB complex and destroys the IkB-beta in it.",
+      "term": "-a8 IKK(t) IkBbNF-kB(t) + d2 IKKIkBbNF-kB(t) in IkBbNF-kB'(t); -r5 IKKIkBbNF-kB(t) in IKKIkBbNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes' and 'Cytoplasmic IKK-IkB-NF-kB complexes', supplement PDF pp. 5-6; SBML reactions v38, v7",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBb_NFkB_c",
+      "target": "NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "NF-kB is set free when the IkB-beta in the complex is destroyed (IKK-driven or constitutive) or when the complex dissociates.",
+      "term": "+(r5 + d5) IKKIkBbNF-kB(t) + deg4 IkBbNF-kB(t) + d5 IkBbNF-kB(t) in NF-kB'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic NF-kB protein', supplement PDF p. 3; SBML reactions v7, v11, v2",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBb_c",
+      "target": "IkBb_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free IkB-beta shuttles between cytoplasm and nucleus at half the rates of IkB-alpha.",
+      "term": "0.5 tp1 IkBb(t) - 0.5 tp2 IkBb_n(t) in IkBb_n'(t)",
+      "where": "Supplement 1, 'Free nuclear IkB proteins', supplement PDF p. 5; SBML reaction v31",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBb_n",
+      "target": "NFkB_n",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Nuclear IkB-beta binds free nuclear NF-kB. The paper nevertheless counts this complex as transcriptionally active when it plots nuclear NF-kB.",
+      "term": "-a5 IkBb_n(t) NF-kBn(t) + d5 IkBb_nNF-kBn(t) in NF-kBn'(t)",
+      "where": "Supplement 1, 'Free nuclear NF-kB protein', supplement PDF p. 3; SBML reaction v15",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBb_n",
+      "target": "IkBb_NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear IkB-beta that binds NF-kB becomes part of the nuclear IkB-beta:NF-kB complex (reversible).",
+      "term": "a5 IkBb_n(t) NF-kBn(t) - d5 IkBb_nNF-kBn(t) in IkBb_nNF-kBn'(t)",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v15",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "IkBb_NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free nuclear NF-kB that is bound by IkB-beta becomes part of the nuclear IkB-beta:NF-kB complex (reversible).",
+      "term": "a5 IkBb_n(t) NF-kBn(t) - d5 IkBb_nNF-kBn(t) in IkBb_nNF-kBn'(t)",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v15",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBb_NFkB_n",
+      "target": "IkBb_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The nuclear IkB-beta:NF-kB complex is exported to the cytoplasm at half the IkB-alpha rate; after stimulation the exportable fraction shrinks with time, so the complex builds up in the nucleus.",
+      "term": "-0.5 k2 IkBb_nNF-kBn(t) in IkBb_nNF-kBn'(t); with the time-dependent fraction fr'[t] = -0.5/(1+t)^2, fr[0] = 0.5",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes', supplement PDF p. 5; Supplement 2, section 3, supplement PDF p. 8; SBML reaction v39 and rate rule fr_after_trigger",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBe_t",
+      "target": "IkBe_c",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "IkB-epsilon mRNA (made at a constant rate, not induced by NF-kB) is translated into free cytoplasmic IkB-epsilon protein.",
+      "term": "tr1 IkBe_t(t) in IkBe'(t); IkBe_t'(t) = tr2e - tr3 IkBe_t(t)",
+      "where": "Supplement 1, 'IkB mRNA transcript levels' and 'Free cytoplasmic IkB proteins', supplement PDF p. 4; SBML reaction v33",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBe_c",
+      "target": "NFkB_c",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "IkB-epsilon binds free cytoplasmic NF-kB and holds it inactive in the cytoplasm.",
+      "term": "-a6 IkBe(t) NF-kB(t) + d6 IkBeNF-kB(t) in NF-kB'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic NF-kB protein', supplement PDF p. 3; SBML reaction v3",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBe_c",
+      "target": "IkBe_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free IkB-epsilon that binds NF-kB becomes part of the cytoplasmic IkB-epsilon:NF-kB complex (reversible).",
+      "term": "a6 IkBe(t) NF-kB(t) - d6 IkBeNF-kB(t) in IkBeNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v3",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "NFkB_c",
+      "target": "IkBe_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free cytoplasmic NF-kB that is bound by IkB-epsilon becomes part of the cytoplasmic IkB-epsilon:NF-kB complex (reversible).",
+      "term": "a6 IkBe(t) NF-kB(t) - d6 IkBeNF-kB(t) in IkBeNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v3",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IKK",
+      "target": "IkBe_c",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active IKK binds free IkB-epsilon and phosphorylates it, which leads to its degradation (slower than for IkB-alpha).",
+      "term": "-a3 IKK(t) IkBe(t) + d3 IKKIkBe(t) in IkBe'(t); -r3 IKKIkBe(t) in IKKIkBe'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic IkB proteins' and 'Cytoplasmic IKK-IkB complexes', supplement PDF pp. 4 and 6; SBML reactions v32, v44",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IKK",
+      "target": "IkBe_NFkB_c",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active IKK binds the IkB-epsilon:NF-kB complex and destroys the IkB-epsilon in it.",
+      "term": "-a9 IKK(t) IkBeNF-kB(t) + d3 IKKIkBeNF-kB(t) in IkBeNF-kB'(t); -r6 IKKIkBeNF-kB(t) in IKKIkBeNF-kB'(t)",
+      "where": "Supplement 1, 'Cytoplasmic IkB-NF-kB complexes' and 'Cytoplasmic IKK-IkB-NF-kB complexes', supplement PDF pp. 5-6; SBML reactions v40, v9",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBe_NFkB_c",
+      "target": "NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "NF-kB is set free when the IkB-epsilon in the complex is destroyed (IKK-driven or constitutive) or when the complex dissociates.",
+      "term": "+(r6 + d6) IKKIkBeNF-kB(t) + deg4 IkBeNF-kB(t) + d6 IkBeNF-kB(t) in NF-kB'(t)",
+      "where": "Supplement 1, 'Free cytoplasmic NF-kB protein', supplement PDF p. 3; SBML reactions v9, v12, v3",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBe_c",
+      "target": "IkBe_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free IkB-epsilon shuttles between cytoplasm and nucleus at half the rates of IkB-alpha.",
+      "term": "0.5 tp1 IkBe(t) - 0.5 tp2 IkBe_n(t) in IkBe_n'(t)",
+      "where": "Supplement 1, 'Free nuclear IkB proteins', supplement PDF p. 5; SBML reaction v35",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBe_n",
+      "target": "NFkB_n",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Nuclear IkB-epsilon binds free nuclear NF-kB and so removes it from the active pool.",
+      "term": "-a6 IkBe_n(t) NF-kBn(t) + d6 IkBe_nNF-kBn(t) in NF-kBn'(t)",
+      "where": "Supplement 1, 'Free nuclear NF-kB protein', supplement PDF p. 3; SBML reaction v16",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBe_n",
+      "target": "IkBe_NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear IkB-epsilon that binds NF-kB becomes part of the nuclear IkB-epsilon:NF-kB complex (reversible).",
+      "term": "a6 IkBe_n(t) NF-kBn(t) - d6 IkBe_nNF-kBn(t) in IkBe_nNF-kBn'(t)",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v16",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "IkBe_NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free nuclear NF-kB that is bound by IkB-epsilon becomes part of the nuclear IkB-epsilon:NF-kB complex (reversible).",
+      "term": "a6 IkBe_n(t) NF-kBn(t) - d6 IkBe_nNF-kBn(t) in IkBe_nNF-kBn'(t)",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v16",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    },
+    {
+      "source": "IkBe_NFkB_n",
+      "target": "IkBe_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The nuclear IkB-epsilon:NF-kB complex is exported to the cytoplasm at half the IkB-alpha rate.",
+      "term": "-0.5 k2 IkBe_nNF-kBn(t) in IkBe_nNF-kBn'(t); +0.5 k2 IkBe_nNF-kBn(t) in IkBeNF-kB'(t)",
+      "where": "Supplement 1, 'Nuclear IkB-NF-kB complexes' and 'Cytoplasmic IkB-NF-kB complexes', supplement PDF p. 5; SBML reaction v41",
+      "basis": "supplement",
+      "file": "review/10.1126_science.1071914_55e35b3f28/b4c60fd68a1bc006d5259f7997d2bf23cddaa41ebf012712272d33d13417747d.pdf"
+    }
+  ],
+  "flags": [
+    "The model equations are not in the Science report itself but in its supporting online material, which the collection holds only as the second PDF in the review folder (review/10.1126_science.1071914_55e35b3f28/b4c60fd6...pdf). All edges cite that file; basis is 'supplement'.",
+    "TNF is the stimulus in the experiments but is not a variable of the model: the input is the concentration of active IKK. There is therefore no 'TNF activates IKK' edge. If the merged network should link this module to TNF, that link has to be added by hand and marked as not encoded.",
+    "The six IKK-containing complexes are folded into 'IKK kills ...' edges (see coverage_note). A reviewer who wants the full 24-species reaction network should use the SBML file instead.",
+    "IkB-beta:NF-kB export: Supplement 1 writes a constant 0.5 k2, while Supplement 2 (PDF p. 8 and the parameter table on p. 13) adds a time-dependent exportable fraction fr(t) for IkB-beta after stimulation; the SBML file implements the time-dependent version (reaction v39 with its own rate constant and a rate rule). Wiring is the same; only the rate law differs.",
+    "The wild-type fit needed about 7-fold lower IkB-beta and IkB-epsilon mRNA synthesis than the single-isoform models, which the authors read as cross-regulation between IkB genes (report p. 3; Supplement 2, PDF pp. 9-10). This is an interpretation of a parameter change; no such interaction is in the equations and none is listed.",
+    "The text extraction of the parameter table (Supplement 2, PDF pp. 12-13) misaligns symbols and values; parameter values were not needed for the wiring and were not checked."
+  ]
+}

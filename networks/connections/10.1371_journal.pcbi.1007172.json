@@ -1,0 +1,350 @@
+{
+  "doi": "10.1371/journal.pcbi.1007172",
+  "short": "Torres 2019",
+  "title": "Identifying important parameters in the inflammatory process with a mathematical model of immune cell influx and macrophage polarization",
+  "area": "wound_macrophage",
+  "model": {
+    "name": "Peritonitis model of immune cell influx and M1/M2 macrophage polarization",
+    "formalism": "ODE, 6 equations (Eqs 1-6)",
+    "host": "mouse (thioglycollate-induced peritonitis)",
+    "scope": "Neutrophils, apoptotic neutrophils, M1 and M2 macrophages in the peritoneal cavity after an injected nutrient broth lets a low level of pathogen grow briefly and trigger inflammation."
+  },
+  "sources_read": [
+    {
+      "file": "materials/10.1371_journal.pcbi.1007172_aa01735bc3/PMC6690555.1/0001_text.txt",
+      "what": "lines 103-171: model development, Table 1, Eqs 1-6, inhibition function and the prose description of each term"
+    },
+    {
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf",
+      "what": "pp. 5-7: Table 1 p. 5, Fig 2 and Eqs 1-2 p. 6, Eqs 3-6 and inhibition function p. 7 (used for page numbers and to check the typeset equations)"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/torres-2019-macrophage-polarization/model.ant",
+      "what": "whole file, used to confirm the paper equations"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Every interaction term of Eqs 1-6 is listed; the full and the identifiable model of the paper share these equations and differ only in which parameters are estimated. Left out on purpose: intrinsic decay of M1 and M2, the constant background anti-inflammatory cytokine level k_c (a constant that lets some monocytes become M2), and the constant sources of resting cells. M1 and M2 activation draw on one shared pool of resting monocytes (R_M1 + R_M2 share a denominator), so each activation route competes with the other; this is shown by the two 'becomes' edges out of the monocyte node rather than by separate inhibition edges.",
+  "nodes": [
+    {
+      "id": "M1",
+      "name": "Macrophages M1",
+      "symbol": "M1",
+      "kind": "cell",
+      "compartment": "peritoneal cavity",
+      "note": "Units of 10^7 cells."
+    },
+    {
+      "id": "M2",
+      "name": "Macrophages M2",
+      "symbol": "M2",
+      "kind": "cell",
+      "compartment": "peritoneal cavity",
+      "note": "Units of 10^7 cells."
+    },
+    {
+      "id": "N",
+      "name": "Neutrophils (activated)",
+      "symbol": "N",
+      "kind": "cell",
+      "compartment": "peritoneal cavity",
+      "note": "Active neutrophils at the site; units of 10^7 cells."
+    },
+    {
+      "id": "AN",
+      "name": "Neutrophils (apoptotic)",
+      "symbol": "AN",
+      "kind": "cell",
+      "compartment": "peritoneal cavity",
+      "note": "Uncleared apoptotic neutrophils undergo secondary necrosis at rate mu_an, which is what feeds back on activation."
+    },
+    {
+      "id": "MR",
+      "name": "Monocytes",
+      "symbol": "M_R (enters through s_mr, mu_mr)",
+      "kind": "cell",
+      "compartment": "peritoneal cavity",
+      "note": "Resting monocytes arriving at the site. Not a state variable: removed by a quasi-steady-state assumption, leaving the Michaelis-Menten influx terms."
+    },
+    {
+      "id": "P",
+      "name": "Pathogen (generic)",
+      "symbol": "P",
+      "kind": "pathogen",
+      "compartment": "peritoneal cavity",
+      "note": "The inflammatory stimulus: a very low level of pathogen that grows briefly on the injected broth."
+    },
+    {
+      "id": "B",
+      "name": "Nutrient broth",
+      "symbol": "B",
+      "kind": "signal",
+      "compartment": "peritoneal cavity",
+      "note": "Injected thioglycollate broth; an external input that is consumed."
+    }
+  ],
+  "edges": [
+    {
+      "source": "MR",
+      "target": "M1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting monocytes arrive and differentiate into M1 macrophages; the share going to M1 is set by the M1 activation signals relative to the M2 signals.",
+      "term": "s_mr R_M1 / (mu_mr + R_M1 + R_M2) in dM1/dt",
+      "where": "Eq 1, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "MR",
+      "target": "M2",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting monocytes arrive and differentiate into M2 macrophages; the share going to M2 is set by the M2 activation signals relative to the M1 signals.",
+      "term": "s_mr R_M2 / (mu_mr + R_M1 + R_M2) in dM2/dt",
+      "where": "Eq 2, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "P",
+      "target": "M1",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Pathogen drives activation and influx of monocytes as M1 macrophages.",
+      "term": "k_m1p P in R_M1",
+      "where": "Eq 1 and R_M1 definition, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "N",
+      "target": "M1",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "By-products of neutrophils drive activation and influx of monocytes as M1 macrophages.",
+      "term": "k_m1n N in R_M1",
+      "where": "Eq 1 and R_M1 definition, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "M1",
+      "target": "M1",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Positive feedback: M1 macrophages and their cytokines drive further M1 activation and influx.",
+      "term": "k_m1m1 M1 in R_M1",
+      "where": "Eq 1 and R_M1 definition, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "AN",
+      "target": "M1",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Apoptotic neutrophils that are not cleared become necrotic and spill cytokines that drive M1 activation and influx.",
+      "term": "k_m1an mu_an AN in R_M1",
+      "where": "Eq 1 and R_M1 definition, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "M2",
+      "target": "M2",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Positive feedback: M2 macrophages and their anti-inflammatory cytokines drive monocytes to activate as M2.",
+      "term": "k_m2m2 M2 in R_M2 (R_M2 = k_m2m2 M2 + k_c)",
+      "where": "Eq 2 and R_M2 definition, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "M1",
+      "target": "M2",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "M1 macrophages switch to the M2 phenotype as they phagocytose apoptotic neutrophils; neutrophils slow the switch by inhibiting macrophage activity.",
+      "term": "k_m1m2 k_anm1 AN f_i(M1, N): minus in dM1/dt, plus in dM2/dt",
+      "where": "Eqs 1-2, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "AN",
+      "target": "M2",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Apoptotic neutrophils drive the M1-to-M2 switch: the switch rate is proportional to the apoptotic neutrophils being phagocytosed by M1.",
+      "term": "k_m1m2 k_anm1 AN f_i(M1, N) in dM2/dt",
+      "where": "Eqs 1-2, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "M2",
+      "target": "M1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "M2 macrophages can switch back to the M1 phenotype at a low constant rate.",
+      "term": "k_m2m1 M2: plus in dM1/dt, minus in dM2/dt",
+      "where": "Eqs 1-2, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "P",
+      "target": "N",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Pathogen activates resting neutrophils and draws them to the site.",
+      "term": "k_np P in R_N; dN/dt = s_nr R_N / (mu_nr + R_N) - k_an N",
+      "where": "Eq 3 and R_N definition, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "AN",
+      "target": "N",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Positive feedback: apoptotic neutrophils that are not cleared become necrotic and activate more neutrophils.",
+      "term": "k_nan mu_an AN in R_N",
+      "where": "Eq 3 and R_N definition, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "N",
+      "target": "AN",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Active neutrophils undergo apoptosis.",
+      "term": "k_an N: minus in dN/dt, plus in dAN/dt",
+      "where": "Eqs 3-4, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "M1",
+      "target": "AN",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "M1 macrophages phagocytose apoptotic neutrophils; neutrophils reduce the rate by inhibiting macrophage activity.",
+      "term": "- k_anm1 AN f_i(M1, N) in dAN/dt",
+      "where": "Eq 4, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "M2",
+      "target": "AN",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "M2 macrophages phagocytose apoptotic neutrophils; neutrophils reduce the rate by inhibiting macrophage activity.",
+      "term": "- k_anm2 AN f_i(M2, N) in dAN/dt",
+      "where": "Eq 4, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "N",
+      "target": "AN",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active neutrophils remove a small amount of apoptotic neutrophils.",
+      "term": "- k_ann N in dAN/dt (printed without a factor AN)",
+      "where": "Eq 4, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "N",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Neutrophils remove pathogen.",
+      "term": "- k_pn P N in dP/dt",
+      "where": "Eq 5, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "M1",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "M1 macrophages remove pathogen; neutrophils reduce the rate by inhibiting macrophage activity.",
+      "term": "- k_pm P f_i(M1, N) in dP/dt",
+      "where": "Eq 5, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "M2",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "M2 macrophages remove pathogen; neutrophils reduce the rate by inhibiting macrophage activity.",
+      "term": "- k_pm P f_i(M2, N) in dP/dt",
+      "where": "Eq 5, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "N",
+      "target": "M1",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Neutrophils (oxidation of the local environment) inhibit M1 macrophage activity: phagocytosis of pathogen and of apoptotic neutrophils, and with it the switch to M2. This acts on activity, not on M1 number.",
+      "term": "f_i(M1, N) = M1 / (1 + (N/n_inf)^2) in dM1/dt, dM2/dt, dAN/dt and dP/dt",
+      "where": "Eqs 1, 2, 4, 5 and inhibition function, pp. 6-7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "N",
+      "target": "M2",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Neutrophils (oxidation of the local environment) inhibit M2 macrophage activity: phagocytosis of pathogen and of apoptotic neutrophils. This acts on activity, not on M2 number.",
+      "term": "f_i(M2, N) = M2 / (1 + (N/n_inf)^2) in dAN/dt and dP/dt",
+      "where": "Eqs 4-5 and inhibition function, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "B",
+      "target": "P",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Injected nutrient broth raises the pathogen carrying capacity, allowing a brief burst of pathogen growth.",
+      "term": "k_pg P (1 - P / (p_inf + B)) in dP/dt",
+      "where": "Eq 5, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    },
+    {
+      "source": "P",
+      "target": "B",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Pathogen consumes the nutrient broth.",
+      "term": "dB/dt = - k_b B P",
+      "where": "Eq 6, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.pcbi.1007172_aa01735bc3.pdf"
+    }
+  ],
+  "flags": [
+    "Eq 4 prints removal of apoptotic neutrophils by neutrophils as '- k_ann N' with no factor AN (so it does not depend on the apoptotic pool). The model card encodes the same printed form (kann*N). A reviewer may want to check whether '- k_ann AN N' was intended; the edge direction is the same either way.",
+    "Table 1 (p. 5) describes k_anm2 as 'destruction rate of AN by M1'; from Eq 4 it is destruction by M2 (typo in the table).",
+    "Fig 2 labels pathogen removal by macrophages k_pm1 and k_pm2, while Eq 5 uses one shared k_pm.",
+    "The model card starts the nutrient broth at B = 10000, while Table 1 gives B0 = 1 x 10^3 /cm3. No edge depends on this, but the card and the table disagree.",
+    "Resting monocytes are not a state variable (quasi-steady-state reduction); the node is kept so that the shared source of M1 and M2 macrophages is visible. Resting neutrophils are treated the same way in the model but were not given a node.",
+    "The background anti-inflammatory cytokine level k_c is a constant in R_M2 and was not made a node or edge.",
+    "Where neutrophils modulate macrophage activity (f_i), the edge is drawn onto the macrophage population and the affected processes are named in 'detail'."
+  ]
+}

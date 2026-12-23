@@ -1,5 +1,5 @@
 //! The user interface: a search box, the list of matching models, and the
-//! selected model's details, statistics, Antimony and SBML.
+//! selected model's details, statistics, network, Antimony and SBML.
 
 use std::sync::Arc;
 
@@ -8,6 +8,8 @@ use leptos::task::spawn_local;
 
 use crate::cache::{self, ModelEntry, Origin};
 use crate::metadata;
+use crate::network::Network;
+use crate::network_view::NetworkView;
 use crate::search::SearchIndex;
 use crate::stats::{self, ModelStats};
 use crate::transform;
@@ -134,6 +136,7 @@ struct Rewritten {
 enum Tab {
     Validation,
     Statistics,
+    Network,
     Antimony,
     Sbml,
 }
@@ -570,7 +573,7 @@ fn About(models: Signal<Option<usize>>, on_close: impl Fn() + Copy + 'static) ->
                 <p class="about-version">"Version " {VERSION} {build}</p>
                 <p>
                     "Search the models of the INFLECT project and look at each model's "
-                    "metadata, statistics, Antimony and SBML. Everything runs in your browser; "
+                    "metadata, statistics, interaction network, Antimony and SBML. Everything runs in your browser; "
                     "a file you open is not uploaded."
                 </p>
                 <p>
@@ -591,6 +594,11 @@ fn About(models: Signal<Option<usize>>, on_close: impl Fn() + Copy + 'static) ->
                         <a href="https://github.com/INFLECT-Praenora/inflect-models-viewer/tree/main/models" target="_blank" rel="noopener">"models folder"</a>
                         " of this viewer. Their metadata comes from the SBML "
                         "files, and they have not been checked."
+                    </li>
+                    <li>
+                        "Networks: the "
+                        <a href=crate::network_view::SOURCE_URL target="_blank" rel="noopener">"connection files"</a>
+                        " of the INFLECT network demo by Michael Getz, written by hand from each paper's equations."
                     </li>
                     <li>
                         "SBML reading and Antimony conversion: sbml-io and mc-core from "
@@ -656,10 +664,34 @@ fn ModelDetail(
     rewrite: RwSignal<transform::Options>,
 ) -> impl IntoView {
     let validation = entry.validation.is_some();
-    // The tab stays from model to model, but not every model has validation.
+    let has_network = !entry.network.is_empty();
+    // The tab stays from model to model, but not every model has validation
+    // or a network.
     let shown = move || match tab.get() {
         Tab::Validation if !validation => Tab::Statistics,
+        Tab::Network if !has_network => Tab::Statistics,
         other => other,
+    };
+
+    // The network is small: downloaded with the model, whichever tab is open.
+    let network = RwSignal::new(Status::<Arc<Network>>::Loading);
+    if has_network {
+        let file = entry.network.clone();
+        spawn_local(async move {
+            let result = cache::fetch_text(&cache::file_url(&file)).await.and_then(|text| {
+                serde_json::from_str::<Network>(&text).map_err(|e| format!("The network could not be read: {e}"))
+            });
+            // The model may have been closed meanwhile.
+            let _ = network.try_set(match result {
+                Ok(net) => Status::Ready(Arc::new(net)),
+                Err(e) => Status::Failed(e),
+            });
+        });
+    }
+    let network_body = move || match network.get() {
+        Status::Loading => view! { <p class="note">"Downloading the network..."</p> }.into_any(),
+        Status::Failed(e) => view! { <p class="error">{e}</p> }.into_any(),
+        Status::Ready(net) => view! { <NetworkView net=net /> }.into_any(),
     };
     let tab_button = move |which: Tab, label: &'static str| {
         view! {
@@ -681,13 +713,12 @@ fn ModelDetail(
     });
 
     let for_validation = entry.clone();
-    let body = move || match model.get() {
-        _ if shown() == Tab::Validation => validation_view(&for_validation).into_any(),
+    let model_body = move || match model.get() {
         Status::Loading => view! { <p class="note">"Downloading the model..."</p> }.into_any(),
         Status::Failed(e) => view! { <p class="error">{e}</p> }.into_any(),
         Status::Ready(m) => match shown() {
-            // Validation is shown above, before the download ends.
-            Tab::Statistics | Tab::Validation => {
+            // Validation and the network are shown above.
+            Tab::Statistics | Tab::Validation | Tab::Network => {
                 let rewritten = rewritten.get();
                 view! {
                     {m.document.is_some().then(|| view! { <RewriteBar rewrite=rewrite /> })}
@@ -736,6 +767,13 @@ fn ModelDetail(
         },
     };
 
+    let body = move || match shown() {
+        // Neither waits for the model's download, nor is redrawn when it ends.
+        Tab::Validation => validation_view(&for_validation).into_any(),
+        Tab::Network => network_body.into_any(),
+        _ => model_body().into_any(),
+    };
+
     view! {
         <article class="model">
             <h2>{entry.name.clone()} " " <OriginBadge origin=entry.origin /></h2>
@@ -775,6 +813,7 @@ fn ModelDetail(
             <nav class="tabs">
                 {validation.then(|| tab_button(Tab::Validation, "Validation"))}
                 {tab_button(Tab::Statistics, "Statistics")}
+                {has_network.then(|| tab_button(Tab::Network, "Network"))}
                 {tab_button(Tab::Antimony, "Antimony")}
                 {tab_button(Tab::Sbml, "SBML")}
             </nav>

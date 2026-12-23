@@ -1,0 +1,239 @@
+{
+  "doi": "10.1016/j.jtbi.2006.02.016",
+  "short": "Reynolds 2006",
+  "title": "A reduced mathematical model of the acute inflammatory response: I. Derivation of model and analysis of anti-inflammation",
+  "area": "sepsis",
+  "model": {
+    "name": "Reduced model of the acute inflammatory response",
+    "formalism": "ODE, 4 equations",
+    "host": "generic (not species-specific)",
+    "scope": "Generic acute inflammatory response to a pathogen: pathogen, activated phagocytes, tissue damage and a dynamic anti-inflammatory mediator, with health, aseptic death and septic death as outcomes."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf",
+      "what": "pp. 1-17 (whole article); Tables 1-3 (pp. 3-6), subsystem Eqs. 1-8 (pp. 5-10), reduced model Eqs. 9-12 (p. 13)"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/reynolds-2006-acute-inflammation/model.ant",
+      "what": "project model card, lines 10-19: same four equations (used as a check)"
+    },
+    {
+      "file": "materials/10.1016_j.jtbi.2006.02.016_7f6fd69b64/models/biomodels_BIOMD0000000714/7/HealthyOutcome.xml",
+      "what": "BioModels SBML, searched for reactions and assignment rules: same terms (k_pg, k_pm s_m/(mu_m + k_mp P), k_pn f_Nstar P, s_nr R/(mu_nr + R), k_dn f_s, k_cn term); not read line by line"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "All interaction terms of the four-variable reduced model (Eqs. 9-12) are listed. Not listed: logistic pathogen growth, constant sources (s_m, s_nr, s_c) and first-order decay terms. The two- and three-variable subsystems (Eqs. 1-8) hold a subset of the same terms with the anti-inflammatory mediator fixed, so they add no edge.",
+  "nodes": [
+    {
+      "id": "P",
+      "name": "Pathogen (generic)",
+      "symbol": "P",
+      "kind": "pathogen",
+      "compartment": "",
+      "note": "Generic bacterial pathogen, in units of 10^6 per cc."
+    },
+    {
+      "id": "M_local",
+      "name": "Local non-specific immune response",
+      "symbol": "M",
+      "kind": "other",
+      "compartment": "infected tissue",
+      "note": "Tissue macrophages, defensins and non-specific antibodies. Assumed at quasi-steady state, M = s_m/(mu_m + k_mp P), so it is not a dynamic variable of the final equations."
+    },
+    {
+      "id": "N_rest",
+      "name": "Neutrophils",
+      "symbol": "N_R",
+      "kind": "cell",
+      "compartment": "",
+      "note": "The paper calls these resting phagocytes (neutrophils and macrophages). Assumed at quasi-steady state, so not a dynamic variable of the final equations; they appear only through the parameters s_nr (source) and mu_nr (decay)."
+    },
+    {
+      "id": "N_act",
+      "name": "Neutrophils (activated)",
+      "symbol": "N*",
+      "kind": "cell",
+      "compartment": "",
+      "note": "The paper calls this variable activated phagocytes (activated neutrophils and macrophages); it also stands for the early pro-inflammatory mediators they produce, such as TNF and IL-1."
+    },
+    {
+      "id": "D",
+      "name": "Tissue damage",
+      "symbol": "D",
+      "kind": "tissue",
+      "compartment": "",
+      "note": "Marker of tissue damage/dysfunction; damaged tissue also acts as a pro-inflammatory signal (e.g. HMGB-1 release)."
+    },
+    {
+      "id": "CA",
+      "name": "Anti-inflammatory mediators",
+      "symbol": "C_A",
+      "kind": "mediator",
+      "compartment": "",
+      "note": "IL-10, TGF-beta, cortisol lumped into one slow anti-inflammatory mediator."
+    }
+  ],
+  "edges": [
+    {
+      "source": "M_local",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "The local non-specific immune response eliminates pathogen; this route is not damped by the anti-inflammatory mediators.",
+      "term": "- k_pm s_m P/(mu_m + k_mp P) in dP/dt (from dP/dt = -k_pm M P with M at quasi-steady state)",
+      "where": "Eq. 9, p. 13; derivation in Table 2 and Eq. 1, p. 5; parameter rows k_pm, k_mp in Table 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "P",
+      "target": "M_local",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Pathogen consumes (exhausts) the local non-specific response, so large inocula overwhelm it.",
+      "term": "k_mp P in the denominator of the local-response term (from dM/dt = s_m - mu_m M - k_mp M P)",
+      "where": "Eq. 9, p. 13; derivation in Table 2 and Eq. 1, p. 5; parameter rows k_pm, k_mp in Table 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "N_act",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Activated phagocytes consume pathogen; the rate is damped by the anti-inflammatory mediators.",
+      "term": "- k_pn f(N*) P in dP/dt",
+      "where": "Eq. 9, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "CA",
+      "target": "N_act",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Anti-inflammatory mediators lower the ability of activated phagocytes to kill pathogen (acts on the killing of Pathogen by activated phagocytes; the net effect on pathogen is protective).",
+      "term": "f(N*) replacing N* in - k_pn f(N*) P, with f(V) = V/(1 + (C_A/c_inf)^2)",
+      "where": "Eq. 9, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "P",
+      "target": "N_act",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Pathogen activates resting phagocytes.",
+      "term": "k_np P inside R = f(k_nn N* + k_np P + k_nd D), in s_nr R/(mu_nr + R) of dN*/dt",
+      "where": "Eq. 10 and the definition of R, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "N_rest",
+      "target": "N_act",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting phagocytes are converted into activated phagocytes at the saturating activation rate R.",
+      "term": "s_nr R/(mu_nr + R) in dN*/dt (from N_R -> N* at rate R with N_R at quasi-steady state)",
+      "where": "Eq. 10, p. 13; derivation in Table 3, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "N_act",
+      "target": "N_act",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Activated phagocytes, through the pro-inflammatory cytokines they release, activate further resting phagocytes (positive feedback).",
+      "term": "k_nn N* inside R = f(k_nn N* + k_np P + k_nd D)",
+      "where": "Eq. 10 and the definition of R, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "D",
+      "target": "N_act",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Damaged tissue releases pro-inflammatory signals that activate resting phagocytes.",
+      "term": "k_nd D inside R = f(k_nn N* + k_np P + k_nd D)",
+      "where": "Eq. 10 and the definition of R, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "CA",
+      "target": "N_act",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Anti-inflammatory mediators inhibit every route of phagocyte activation (by pathogen, by damage and by already activated phagocytes).",
+      "term": "division by 1 + (C_A/c_inf)^2 in R = f(k_nn N* + k_np P + k_nd D)",
+      "where": "Eq. 10 and the definition of R, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "N_act",
+      "target": "D",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated phagocytes cause collateral tissue damage, with a steep (Hill exponent 6) saturating dependence on their level.",
+      "term": "k_dn f_s(f(N*)) in dD/dt, with f_s(V) = V^6/(x_dn^6 + V^6)",
+      "where": "Eq. 11, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "CA",
+      "target": "D",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Anti-inflammatory mediators lower the damage that activated phagocytes cause.",
+      "term": "f(N*) replacing N* in the damage term of dD/dt, with f(V) = V/(1 + (C_A/c_inf)^2)",
+      "where": "Eq. 11, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "N_act",
+      "target": "CA",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated phagocytes induce production of the anti-inflammatory mediators (saturating).",
+      "term": "k_cn f(N* + k_cnd D)/(1 + f(N* + k_cnd D)) in dC_A/dt",
+      "where": "Eq. 12, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "D",
+      "target": "CA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Tissue damage induces production of the anti-inflammatory mediators; k_cnd sets its strength relative to activated phagocytes.",
+      "term": "k_cnd D inside k_cn f(N* + k_cnd D)/(1 + f(N* + k_cnd D)) in dC_A/dt",
+      "where": "Eq. 12, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    },
+    {
+      "source": "CA",
+      "target": "CA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Anti-inflammatory mediators inhibit their own induction by activated phagocytes and damage (negative feedback).",
+      "term": "f(.) applied to N* + k_cnd D in the production term of dC_A/dt, with f(V) = V/(1 + (C_A/c_inf)^2)",
+      "where": "Eq. 12, p. 13",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2006.02.016_7f6fd69b64.pdf"
+    }
+  ],
+  "flags": [
+    "Sign convention: the anti-inflammatory mediator lowers pathogen KILLING by activated phagocytes. That is written here as an 'inhibits' edge onto 'Neutrophils (activated)' (killing activity) rather than as a positive edge onto the pathogen, to keep relation and sign consistent; there are therefore two edges from the mediator to activated phagocytes (activation, and killing activity).",
+    "'Local non-specific immune response' (M) and resting phagocytes ('Neutrophils', N_R) are not state variables of the final equations: the paper removes them by a quasi-steady-state assumption. They are kept as nodes because their terms and parameters remain in the equations; drop them if the merged network should hold dynamic variables only.",
+    "The paper's Fig. 1 (p. 2) draws anti-inflammation acting on 'inflammation' as a whole; the equations apply the same inhibition function f separately to activation, pathogen killing, damage and the mediator's own production."
+  ]
+}

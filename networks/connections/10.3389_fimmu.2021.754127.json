@@ -1,0 +1,252 @@
+{
+  "doi": "10.3389/fimmu.2021.754127",
+  "short": "Day 2021",
+  "title": "Divergent COVID-19 Disease Trajectories Predicted by a DAMP-Centered Immune Network Model",
+  "area": "covid19",
+  "model": {
+    "name": "DAMP-centered immune network model of SARS-CoV-2 infection",
+    "formalism": "ODE, 4 equations (plus one decaying adjuvant stimulus used only in vaccination runs)",
+    "host": "human (abstract, lumped compartments)",
+    "scope": "Virus-infected cells cause tissue damage/DAMP release, which drives innate inflammation, which primes an adaptive response that kills infected cells and restrains inflammation; a few parameter changes give four patient 'archetypes'."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf",
+      "what": "pp. 2-5: Methods, Eqs. 1-5 (p. 3), Figure 1 and its legend (p. 5)"
+    },
+    {
+      "file": "materials/10.3389_fimmu.2021.754127_83ffa03d12/PMC8582279.1/0001_text.txt",
+      "what": "lines 87-129 (Methods text; equations are flattened there, so the PDF was used for them)"
+    },
+    {
+      "file": "materials/10.3389_fimmu.2021.754127_83ffa03d12/PMC8582279.1/0004_media.pdf",
+      "what": "all 12 pages: Eqs. 1-5 with derivation (pp. 1-5), Table S1 parameters (pp. 6-7), scenario, treatment and vaccination implementation (pp. 8-11)"
+    },
+    {
+      "file": "materials/10.3389_fimmu.2021.754127_83ffa03d12/PMC8582279.1/0005_media.zip",
+      "what": "covid19_Model_Manuscript.ode (authors' XPPAUT file), read as text, not run"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/day-2021-covid-19-immune-response/model.ant",
+      "what": "whole file (project model card), used to confirm the equations"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Every interaction term of Eqs. 1-5 is listed, plus the two interventions the paper simulates (vaccine adjuvant stimulus, anti-inflammatory therapy window). Not edges: decay of D, I and A, the logistic ceiling on infected cells, the constant source A_e used for 'existing immunity' runs, and the cumulative/observer variables in the authors' XPP file (CD, CI, CV, CA, DC, TA).",
+  "nodes": [
+    {
+      "id": "CV",
+      "name": "Infected cells (productive)",
+      "symbol": "C_V (called V in the model files)",
+      "kind": "cell",
+      "compartment": "",
+      "note": "Virus-infected cells, SARS-CoV-2. The model has no separate free-virus variable: free virus is assumed proportional to infected cells (quasi-steady state), so C_V also stands for viral load."
+    },
+    {
+      "id": "D",
+      "name": "Tissue damage",
+      "symbol": "D",
+      "kind": "tissue",
+      "compartment": "",
+      "note": "Damaged or dysfunctional cells/tissue that release DAMPs; arbitrary units."
+    },
+    {
+      "id": "I",
+      "name": "Innate inflammatory response",
+      "symbol": "I",
+      "kind": "other",
+      "compartment": "",
+      "note": "Lumped variable: activated innate immune cells and systemic inflammatory mediators; arbitrary units."
+    },
+    {
+      "id": "A",
+      "name": "Adaptive immune response",
+      "symbol": "A",
+      "kind": "other",
+      "compartment": "",
+      "note": "Lumped variable: antigen-presenting cells, virus-specific CD8 T cells and antibodies; arbitrary units."
+    },
+    {
+      "id": "J",
+      "name": "Vaccine adjuvant",
+      "symbol": "J",
+      "kind": "drug",
+      "compartment": "",
+      "note": "Exponentially decaying stimulus, J(t)=exp(-3t), reset to 1 at each vaccine dose; switched on only in the 'short-term vaccination' runs (J_on=1)."
+    },
+    {
+      "id": "Tx",
+      "name": "Anti-inflammatory therapy",
+      "symbol": "k_ii = k_id = 0 during the therapy window",
+      "kind": "drug",
+      "compartment": "",
+      "note": "Corticosteroid-like therapy; not a variable, implemented as a timed parameter change."
+    }
+  ],
+  "edges": [
+    {
+      "source": "CV",
+      "target": "CV",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Virus-infected cells spread the infection to further cells (Figure 1, arrow 7); growth is logistic with a ceiling set by the number of target cells.",
+      "term": "k_vg C_V (1 - k_vs C_V) in dC_V/dt",
+      "where": "Eq. 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "A",
+      "target": "CV",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "The adaptive response (cytotoxic CD8 T cells) kills virus-infected cells by mass action (Figure 1, arrow 10).",
+      "term": "- k_va A C_V in dC_V/dt",
+      "where": "Eq. 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "A",
+      "target": "CV",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Antibody from the adaptive response blocks infection of new cells, slowing growth of the infected-cell pool. Active only in the vaccination and existing-immunity runs (x_vainv = 1); switched off (x_vainv = 0) in all core scenarios.",
+      "term": "f1(1, x_vainv A) = 1/(1 + (x_vainv A)^2) multiplying the growth term in dC_V/dt",
+      "where": "Eq. 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "CV",
+      "target": "D",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Virus-infected cells induce tissue damage/dysfunction and DAMP release, with a steep threshold (Hill coefficient 6) (Figure 1, arrow 1).",
+      "term": "k_dv f2(C_V, x_dv) = k_dv C_V^6/(x_dv^6 + C_V^6) in dD/dt",
+      "where": "Eq. 2, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "I",
+      "target": "D",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Inflammation causes collateral tissue damage, with a steep threshold (Hill coefficient 6) (Figure 1, arrow 2). The strength of this term (k_di, x_di) is what separates the mild, severe and damage-sustained scenarios.",
+      "term": "k_di f2(I, x_di) = k_di I^6/(x_di^6 + I^6) in dD/dt",
+      "where": "Eq. 2, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "D",
+      "target": "I",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Damage (DAMPs) activates resting innate cells and so drives inflammation (Figure 1, arrow 3).",
+      "term": "k_id D inside R; dI/dt = s_ir R/(mu_ir + R) - mu_i I",
+      "where": "Eqs. 3 and 5, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "I",
+      "target": "I",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Inflammation up-regulates itself: activated innate cells and their products activate more resting innate cells (Figure 1, arrow 4).",
+      "term": "k_ii I inside R; dI/dt = s_ir R/(mu_ir + R) - mu_i I",
+      "where": "Eqs. 3 and 5, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "A",
+      "target": "I",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The adaptive response suppresses the induction of inflammation by damage and by inflammation itself (Figure 1, arrow 9).",
+      "term": "R = (k_id D + k_ii I)/(1 + (x_iainv A)^2)",
+      "where": "Eq. 5, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "I",
+      "target": "A",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Innate inflammation primes the adaptive response from a naive pool, via antigen-presenting cells (Figure 1, arrow 5). The naive pool is at quasi-steady state, A0 = s_a0/(mu_a0 + k_ai I).",
+      "term": "k_ai [s_a0/(mu_a0 + k_ai I)] I [x_ai^2/(x_ai^2 + I^2)] in dA/dt",
+      "where": "Eq. 4, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "I",
+      "target": "A",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "When inflammation is strong it inhibits the priming of the adaptive response (Figure 1, arrow 8); this is the falling factor in the same priming term.",
+      "term": "x_ai^2/(x_ai^2 + I^2) factor of the priming term in dA/dt",
+      "where": "Eq. 4, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "CV",
+      "target": "A",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Virus-infected cells (antigen/PAMP signal) drive clonal expansion of the adaptive response (Figure 1, arrow 6). The term needs some adaptive response to be present already.",
+      "term": "k_ag C_V A^2/(x_ag^2 + A^2) in dA/dt",
+      "where": "Eq. 4, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "A",
+      "target": "A",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Clonal expansion of the adaptive response depends on its own level (sigmoid in A, saturating) and happens only while virus-infected cells are present.",
+      "term": "A^2/(x_ag^2 + A^2) factor of k_ag C_V A^2/(x_ag^2 + A^2) in dA/dt",
+      "where": "Eq. 4, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2021.754127_83ffa03d12.pdf"
+    },
+    {
+      "source": "J",
+      "target": "I",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Vaccination runs only: a vaccine adjuvant stimulus that decays within about 3 days induces inflammation, which then primes the adaptive response.",
+      "term": "R = f(k_id D + k_ii I + J_on J, x_iainv A), with J' = -k_adj J",
+      "where": "Supplementary Methods (0004_media.pdf) p. 10, 'Vaccination Protocol Implementations'; covid19_Model_Manuscript.ode lines 42 and 66 (in 0005_media.zip); model.ant lines 5 and 11",
+      "basis": "supplement",
+      "file": "materials/10.3389_fimmu.2021.754127_83ffa03d12/PMC8582279.1/0004_media.pdf"
+    },
+    {
+      "source": "Tx",
+      "target": "I",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Treatment runs only: anti-inflammatory (corticosteroid) therapy shuts off all induction of inflammation, by damage and by itself, for the duration of a therapy window.",
+      "term": "k_ii = 0 and k_id = 0 during the therapy window, restored afterwards",
+      "where": "Supplementary Methods (0004_media.pdf) p. 10, 'Parameters involved in treatment Simulations'; Table S1, pp. 6-7; covid19_Model_Manuscript.ode line 24 (comment, in 0005_media.zip)",
+      "basis": "supplement",
+      "file": "materials/10.3389_fimmu.2021.754127_83ffa03d12/PMC8582279.1/0004_media.pdf"
+    }
+  ],
+  "flags": [
+    "The model has no free-virus variable. C_V is 'virus-infected cells' and doubles as viral load (free virus is assumed proportional to it). I named the node 'Infected cells (productive)', not 'Virus'; when merging with models that have a separate Virus node, decide whether C_V should map to Virus, to infected cells, or to both.",
+    "I and A are lumped responses, not single cell types or cytokines, so they do not map onto the shared node vocabulary. I named them 'Innate inflammatory response' and 'Adaptive immune response'.",
+    "I acts on A in two opposite ways inside one term (priming at low I, inhibition of priming at high I); both are given as separate edges.",
+    "Typesetting error in the article PDF: Eq. 4 (p. 3) is printed as 'dAdt = ... - mu_a + A_e', i.e. the decay term has lost its A. The supplement (0004_media.pdf p. 1 and p. 5), the authors' XPP file and the model card all have '- mu_a A + A_e'. No edge depends on this.",
+    "Figure 1 arrow 6 ('A is stimulated by PAMP signalling from infected cells') is encoded as antigen-driven expansion that is zero when A = 0, so infected cells cannot start the adaptive response on their own; only inflammation (or the constant source A_e) can.",
+    "The vaccine adjuvant (J) and the anti-inflammatory therapy are interventions, described in the supplement and the authors' code rather than in Eqs. 1-5 of the article. The therapy is a timed parameter switch, not a variable; the node 'Anti-inflammatory therapy' is my representation of it.",
+    "Paper equations, supplement equations, the authors' XPP file and the model card (model.ant) agree on every interaction. The model files call C_V 'V'.",
+    "Damage induction (C_V -> D, I -> D) is recorded as 'activates'; the parameter table calls it 'production of D'. Use whichever relation the merged network uses for tissue-damage induction."
+  ]
+}

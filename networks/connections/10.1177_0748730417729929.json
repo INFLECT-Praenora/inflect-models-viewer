@@ -1,0 +1,1008 @@
+{
+  "doi": "10.1177/0748730417729929",
+  "short": "Pierre 2017",
+  "title": "The Hepato-Hypothalamic-Pituitary-Adrenal-Renal Axis: Mathematical Modeling of Cortisol's Production, Metabolism, and Seasonal Variation",
+  "area": "hpa_circadian",
+  "model": {
+    "name": "Two-compartment hepato-HPA-renal model of cortisol production and metabolism with seasonal photoperiods",
+    "formalism": "ODE, 32 equations",
+    "host": "human",
+    "scope": "Light-entrained central HPA axis coupled to peripheral cortisol receptors (GR and MR), a peripheral clock gene loop, a lumped proinflammatory mediator and its receptor, and cortisol-cortisone interconversion by liver 11beta-HSD1 and kidney 11beta-HSD2, run under four seasonal light schedules."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1177_0748730417729929_095da2dfff.pdf",
+      "what": "pp. 2-5 (Materials and Methods, Fig. 1 schematic); the main text holds no equations"
+    },
+    {
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf",
+      "what": "pp. 1-8: Model Construction, Eq. 1-32. Later pages (supplementary figures and tables, including parameter Table S4) were not read"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/pierre-2017-hepato-hpa-renal-seasons/model.ant",
+      "what": "whole file, used to confirm the equations"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Every interaction term of Eq. 1-32 is listed. Season is not a node: it enters as the photoperiod of the Light input and as the adrenal Hill coefficient n_season. The constant CRH drive In_CRH is a fixed input and gives no edge. The Fig. 1 schematic also draws LPS and a TLR4 receptor in the immune subsystem, but Eq. 1-32 contain neither, so they are left out. The 11beta-HSD1 mRNA knockout is a parameter change. Supplement pages after p. 8 (figures, parameter tables) were not read; the supplement states that Eq. 1-32 are the whole model.",
+  "nodes": [
+    {
+      "id": "light",
+      "name": "Light",
+      "symbol": "light",
+      "kind": "signal",
+      "compartment": "environment",
+      "note": "Step function: 1 in the light phase, 0 in the dark; photoperiod differs by season (spring 12L/12D, autumn 10L/14D, winter 8L/16D, summer 16L/8D)."
+    },
+    {
+      "id": "CRH",
+      "name": "CRH",
+      "symbol": "CRH",
+      "kind": "hormone",
+      "compartment": "hypothalamus",
+      "note": ""
+    },
+    {
+      "id": "ACTH",
+      "name": "ACTH",
+      "symbol": "ACTH",
+      "kind": "hormone",
+      "compartment": "pituitary",
+      "note": ""
+    },
+    {
+      "id": "F_per",
+      "name": "Cortisol",
+      "symbol": "F_periphery",
+      "kind": "hormone",
+      "compartment": "periphery",
+      "note": "Human glucocorticoid in plasma and peripheral tissues."
+    },
+    {
+      "id": "F_cen",
+      "name": "Cortisol",
+      "symbol": "F_central",
+      "kind": "hormone",
+      "compartment": "central (hypothalamus and pituitary)",
+      "note": "Cortisol as seen by the brain, delayed about 15 minutes behind peripheral cortisol."
+    },
+    {
+      "id": "E",
+      "name": "Cortisone",
+      "symbol": "E",
+      "kind": "hormone",
+      "compartment": "periphery",
+      "note": "Inactive metabolite of cortisol."
+    },
+    {
+      "id": "GRm_cen",
+      "name": "Glucocorticoid receptor mRNA",
+      "symbol": "mRNA_R,central",
+      "kind": "intracellular",
+      "compartment": "central (hypothalamus and pituitary)",
+      "note": ""
+    },
+    {
+      "id": "GR_cen",
+      "name": "Glucocorticoid receptor (cytosolic)",
+      "symbol": "R_central",
+      "kind": "intracellular",
+      "compartment": "central (hypothalamus and pituitary), cytosol",
+      "note": "Free receptor."
+    },
+    {
+      "id": "FR_cen",
+      "name": "Glucocorticoid-receptor complex (cytosolic)",
+      "symbol": "FR_central",
+      "kind": "intracellular",
+      "compartment": "central (hypothalamus and pituitary), cytosol",
+      "note": ""
+    },
+    {
+      "id": "FRN_cen",
+      "name": "Glucocorticoid-receptor complex (nuclear)",
+      "symbol": "FR(N)_central",
+      "kind": "intracellular",
+      "compartment": "central (hypothalamus and pituitary), nucleus",
+      "note": "Carries the negative feedback on CRH and ACTH."
+    },
+    {
+      "id": "P",
+      "name": "Proinflammatory cytokines (lumped)",
+      "symbol": "P",
+      "kind": "mediator",
+      "compartment": "periphery",
+      "note": "One generic mediator standing for IL-1, IL-6 and TNF."
+    },
+    {
+      "id": "P_cen",
+      "name": "Proinflammatory cytokines (lumped)",
+      "symbol": "P_central",
+      "kind": "mediator",
+      "compartment": "central (hypothalamus and pituitary)",
+      "note": "The peripheral mediator as seen by the brain, delayed about 15 minutes."
+    },
+    {
+      "id": "MR",
+      "name": "Mineralocorticoid receptor (cytosolic)",
+      "symbol": "MR",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, cytosol",
+      "note": "Activated (chaperone-free) receptor pool, limited by a fixed total MR_T."
+    },
+    {
+      "id": "FMR",
+      "name": "Mineralocorticoid-receptor complex (cytosolic)",
+      "symbol": "FMR",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, cytosol",
+      "note": ""
+    },
+    {
+      "id": "FMRN",
+      "name": "Mineralocorticoid-receptor complex (nuclear)",
+      "symbol": "FMR(N)",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, nucleus",
+      "note": ""
+    },
+    {
+      "id": "GR",
+      "name": "Glucocorticoid receptor (cytosolic)",
+      "symbol": "GR",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, cytosol",
+      "note": "Activated (chaperone-free) receptor pool, limited by a fixed total GR_T."
+    },
+    {
+      "id": "FGR",
+      "name": "Glucocorticoid-receptor complex (cytosolic)",
+      "symbol": "FGR",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, cytosol",
+      "note": ""
+    },
+    {
+      "id": "FGRN",
+      "name": "Glucocorticoid-receptor complex (nuclear)",
+      "symbol": "FGR(N)",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, nucleus",
+      "note": ""
+    },
+    {
+      "id": "PerCry_m",
+      "name": "Per/Cry mRNA",
+      "symbol": "Per-Cry_mRNA",
+      "kind": "intracellular",
+      "compartment": "peripheral cell",
+      "note": "Per and Cry transcripts lumped into one variable."
+    },
+    {
+      "id": "PERCRY",
+      "name": "PER/CRY protein",
+      "symbol": "PER-CRY",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, cytoplasm",
+      "note": ""
+    },
+    {
+      "id": "PERCRY_N",
+      "name": "PER/CRY protein",
+      "symbol": "PER-CRY(N)",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, nucleus",
+      "note": ""
+    },
+    {
+      "id": "Bmal1_m",
+      "name": "Bmal1 mRNA",
+      "symbol": "Bmal1_mRNA",
+      "kind": "intracellular",
+      "compartment": "peripheral cell",
+      "note": ""
+    },
+    {
+      "id": "BMAL1",
+      "name": "BMAL1 protein",
+      "symbol": "BMAL1",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, cytoplasm",
+      "note": ""
+    },
+    {
+      "id": "BMAL1_N",
+      "name": "BMAL1 protein",
+      "symbol": "BMAL1(N)",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, nucleus",
+      "note": ""
+    },
+    {
+      "id": "CB",
+      "name": "BMAL1/CLOCK",
+      "symbol": "CLOCK-BMAL1",
+      "kind": "intracellular",
+      "compartment": "peripheral cell, nucleus",
+      "note": "Heterodimer; CLOCK itself is assumed constant and is not a variable."
+    },
+    {
+      "id": "P_m",
+      "name": "Proinflammatory cytokine mRNA",
+      "symbol": "mRNA_P",
+      "kind": "intracellular",
+      "compartment": "immune cell",
+      "note": ""
+    },
+    {
+      "id": "Rp_m",
+      "name": "Cytokine receptor mRNA",
+      "symbol": "mRNA_RP",
+      "kind": "intracellular",
+      "compartment": "immune cell",
+      "note": ""
+    },
+    {
+      "id": "Rp",
+      "name": "Cytokine receptor",
+      "symbol": "R_P",
+      "kind": "intracellular",
+      "compartment": "immune cell",
+      "note": "Generic receptor for the lumped proinflammatory mediator."
+    },
+    {
+      "id": "PR",
+      "name": "Cytokine-receptor complex",
+      "symbol": "PR",
+      "kind": "intracellular",
+      "compartment": "immune cell",
+      "note": ""
+    },
+    {
+      "id": "HSD1_m",
+      "name": "11beta-HSD1 mRNA",
+      "symbol": "11beta-HSD1_mRNA",
+      "kind": "intracellular",
+      "compartment": "liver",
+      "note": ""
+    },
+    {
+      "id": "HSD1",
+      "name": "11beta-HSD1",
+      "symbol": "11beta-HSD1",
+      "kind": "intracellular",
+      "compartment": "liver",
+      "note": "Enzyme that regenerates cortisol from cortisone."
+    },
+    {
+      "id": "HSD2_m",
+      "name": "11beta-HSD2 mRNA",
+      "symbol": "11beta-HSD2_mRNA",
+      "kind": "intracellular",
+      "compartment": "kidney",
+      "note": ""
+    },
+    {
+      "id": "HSD2",
+      "name": "11beta-HSD2",
+      "symbol": "11beta-HSD2",
+      "kind": "intracellular",
+      "compartment": "kidney",
+      "note": "Enzyme that inactivates cortisol to cortisone."
+    }
+  ],
+  "edges": [
+    {
+      "source": "FRN_cen",
+      "target": "CRH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The central nuclear glucocorticoid-receptor complex lowers CRH production (negative feedback at the hypothalamus).",
+      "term": "k_p1*In_CRH/(K_p1 + FR(N)_central) in dCRH/dt",
+      "where": "Eq. 1, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "light",
+      "target": "CRH",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Light speeds up CRH degradation with a saturating response (no delay compartments in this model).",
+      "term": "-V_d1*CRH*(1 + light/(1 + light))/(K_d1 + CRH) in dCRH/dt",
+      "where": "Eq. 1, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "CRH",
+      "target": "ACTH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "CRH drives ACTH production and release by the pituitary.",
+      "term": "k_p2*CRH/(K_p2 + FR(N)_central)*(1 + k_fp1*P_central) in dACTH/dt",
+      "where": "Eq. 2, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FRN_cen",
+      "target": "ACTH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The central nuclear glucocorticoid-receptor complex lowers CRH-driven ACTH production (negative feedback at the pituitary).",
+      "term": "k_p2*CRH/(K_p2 + FR(N)_central) in dACTH/dt",
+      "where": "Eq. 2, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P_cen",
+      "target": "ACTH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Proinflammatory cytokines reaching the brain amplify CRH-driven ACTH production.",
+      "term": "(1 + k_fp1*P_central) factor in dACTH/dt",
+      "where": "Eq. 2, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "ACTH",
+      "target": "F_per",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ACTH drives adrenal cortisol production with a sigmoidal response whose steepness n_season is set per season (steeper for short winter days).",
+      "term": "k_p3*ACTH^n_season/(K_p3^n_season + ACTH^n_season)*(1 + k_fp2*P) in dF_periphery/dt",
+      "where": "Eq. 3, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P",
+      "target": "F_per",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Proinflammatory cytokines amplify ACTH-driven cortisol production.",
+      "term": "(1 + k_fp2*P) factor in dF_periphery/dt",
+      "where": "Eq. 3, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "E",
+      "target": "F_per",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cortisone is converted back to active cortisol (hepatic activation by 11beta-HSD1).",
+      "term": "k_cat1*11beta-HSD1*E/(K_mF + E): gain in dF_periphery/dt, loss in dE/dt",
+      "where": "Eq. 3, supplement p. 3 and Eq. 32, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "HSD1",
+      "target": "F_per",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "The liver enzyme 11beta-HSD1 regenerates cortisol from cortisone; the rate is proportional to the enzyme level.",
+      "term": "+k_cat1*11beta-HSD1*E/(K_mF + E) in dF_periphery/dt",
+      "where": "Eq. 3, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_per",
+      "target": "E",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cortisol is inactivated to cortisone (renal inactivation by 11beta-HSD2).",
+      "term": "k_cat2*11beta-HSD2*F_periphery/(K_mE + F_periphery): loss in dF_periphery/dt, gain in dE/dt",
+      "where": "Eq. 3, supplement p. 3 and Eq. 32, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "HSD2",
+      "target": "F_per",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "The kidney enzyme 11beta-HSD2 removes cortisol by converting it to cortisone; the rate is proportional to the enzyme level.",
+      "term": "-k_cat2*11beta-HSD2*F_periphery/(K_mE + F_periphery) in dF_periphery/dt",
+      "where": "Eq. 3, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_per",
+      "target": "F_cen",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Peripheral cortisol is carried to the central compartment with a 15-minute transit delay (the peripheral pool is not depleted by this step in the equations).",
+      "term": "(1/tau)*(F_periphery - F_central) in dF_central/dt",
+      "where": "Eq. 4, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FRN_cen",
+      "target": "GRm_cen",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The central nuclear glucocorticoid-receptor complex lowers transcription of the receptor's own mRNA.",
+      "term": "k_syn,Rm*(1 - FR(N)_central/(IC50_Rm + FR(N)_central)) in dmRNA_R,central/dt",
+      "where": "Eq. 5, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "GRm_cen",
+      "target": "GR_cen",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Central receptor mRNA is translated into free cytosolic receptor.",
+      "term": "k_syn,R*mRNA_R,central in dR_central/dt",
+      "where": "Eq. 6, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_cen",
+      "target": "GR_cen",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Central cortisol binds the free cytosolic receptor, removing it from the free pool (cortisol itself is not depleted).",
+      "term": "-k_on*F_central*R_central in dR_central/dt",
+      "where": "Eq. 6, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "GR_cen",
+      "target": "FR_cen",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free central receptor that has bound cortisol becomes the cytosolic cortisol-receptor complex.",
+      "term": "k_on*F_central*R_central: loss in dR_central/dt, gain in dFR_central/dt",
+      "where": "Eq. 6-7, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_cen",
+      "target": "FR_cen",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Central cortisol drives formation of the cytosolic cortisol-receptor complex.",
+      "term": "k_on*F_central*R_central in dFR_central/dt",
+      "where": "Eq. 7, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FR_cen",
+      "target": "FRN_cen",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The central cytosolic complex moves into the nucleus.",
+      "term": "k_T*FR_central: loss in dFR_central/dt, gain in dFR(N)_central/dt",
+      "where": "Eq. 7-8, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FRN_cen",
+      "target": "GR_cen",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "A fraction R_f of the central nuclear complex is recycled to free cytosolic receptor.",
+      "term": "R_f*k_re*FR(N) gain in dR_central/dt; k_re*FR(N)_central loss in dFR(N)_central/dt",
+      "where": "Eq. 6, supplement p. 3 and Eq. 8, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P",
+      "target": "P_cen",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Peripheral proinflammatory cytokines are carried to the central compartment with a 15-minute transit delay (the peripheral pool is not depleted by this step in the equations).",
+      "term": "(1/tau)*(P - P_central) in dP_central/dt",
+      "where": "Eq. 9, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_per",
+      "target": "MR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Cortisol speeds the activation of mineralocorticoid receptor from its inactive, chaperone-bound pool (saturating; MR responds at lower cortisol than GR).",
+      "term": "k_MR*(1 + k_F,MR*F_periphery/(K_F,MR + F_periphery))*(MR_T - MR)/(K_MR + MR_T - MR) in dMR/dt",
+      "where": "Eq. 10, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_per",
+      "target": "MR",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Cortisol binds active mineralocorticoid receptor, removing it from the free pool.",
+      "term": "-k_b,MR*F_periphery*MR in dMR/dt",
+      "where": "Eq. 10, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "MR",
+      "target": "FMR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Active mineralocorticoid receptor that has bound cortisol becomes the cytosolic cortisol-MR complex.",
+      "term": "k_b,MR*F_periphery*MR loss in dMR/dt; k_on,MR*F_periphery*MR gain in dFMR/dt",
+      "where": "Eq. 10, supplement p. 3 and Eq. 11, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_per",
+      "target": "FMR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Cortisol drives formation of the cytosolic cortisol-MR complex.",
+      "term": "k_on,MR*F_periphery*MR in dFMR/dt",
+      "where": "Eq. 11, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FMR",
+      "target": "FMRN",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The cortisol-MR complex moves into the nucleus.",
+      "term": "k_T,MR*FMR: loss in dFMR/dt, gain in dFMR(N)/dt",
+      "where": "Eq. 11-12, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FMRN",
+      "target": "MR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear cortisol-MR complex is recycled to active cytosolic receptor.",
+      "term": "+k_r,MR*FMR(N) in dMR/dt; k_re,MR*FMR(N) loss in dFMR(N)/dt",
+      "where": "Eq. 10, supplement p. 3 and Eq. 12, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_per",
+      "target": "GR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Cortisol speeds the activation of glucocorticoid receptor from its inactive, chaperone-bound pool (saturating).",
+      "term": "k_GR*(1 + k_F,GR*F_periphery/(K_F,GR + F_periphery))*(GR_T - GR)/(K_GR + GR_T - GR) in dGR/dt",
+      "where": "Eq. 13, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_per",
+      "target": "GR",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Cortisol binds active glucocorticoid receptor, removing it from the free pool.",
+      "term": "-k_b,GR*F_periphery*GR in dGR/dt",
+      "where": "Eq. 13, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "GR",
+      "target": "FGR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Active glucocorticoid receptor that has bound cortisol becomes the cytosolic cortisol-GR complex.",
+      "term": "k_b,GR*F_periphery*GR loss in dGR/dt; k_on,GR*F_periphery*GR gain in dFGR/dt",
+      "where": "Eq. 13-14, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "F_per",
+      "target": "FGR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Cortisol drives formation of the cytosolic cortisol-GR complex.",
+      "term": "k_on,GR*F_periphery*GR in dFGR/dt",
+      "where": "Eq. 14, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FGR",
+      "target": "FGRN",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The cortisol-GR complex moves into the nucleus.",
+      "term": "k_T,GR*FGR: loss in dFGR/dt, gain in dFGR(N)/dt",
+      "where": "Eq. 14-15, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FGRN",
+      "target": "GR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear cortisol-GR complex is recycled to active cytosolic receptor.",
+      "term": "+k_r,GR*FGR(N) in dGR/dt; k_re,GR*FGR(N) loss in dFGR(N)/dt",
+      "where": "Eq. 13, supplement p. 4 and Eq. 15, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "CB",
+      "target": "PerCry_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The BMAL1/CLOCK dimer switches on Per/Cry transcription (E-box).",
+      "term": "v_1b*(CLOCK-BMAL1 + c)/(k_1b*(1 + (PER-CRY(N)/k_1i)^p))*(1 + k_f*P) in dPer-Cry_mRNA/dt",
+      "where": "Eq. 16, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "PERCRY_N",
+      "target": "PerCry_m",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Nuclear PER/CRY protein represses BMAL1/CLOCK-driven transcription of its own genes (the core clock negative feedback).",
+      "term": "(1 + (PER-CRY(N)/k_1i)^p) in the denominator of the transcription term of dPer-Cry_mRNA/dt",
+      "where": "Eq. 16, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P",
+      "target": "PerCry_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Proinflammatory cytokines amplify BMAL1/CLOCK-driven Per/Cry transcription.",
+      "term": "(1 + k_f*P) factor in dPer-Cry_mRNA/dt",
+      "where": "Eq. 16, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FGRN",
+      "target": "PerCry_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The nuclear cortisol-GR complex adds to Per/Cry transcription; this is how cortisol entrains the peripheral clock.",
+      "term": "+k_c*FGR(N)/CLOCK-BMAL1 in dPer-Cry_mRNA/dt",
+      "where": "Eq. 16, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "CB",
+      "target": "PerCry_m",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "BMAL1/CLOCK damps the cortisol-GR induction of Per/Cry (the paper's stand-in for CLOCK acetylating the receptor); this acts on the glucocorticoid term only and is separate from the dimer's own activating effect.",
+      "term": "CLOCK-BMAL1 in the denominator of k_c*FGR(N)/CLOCK-BMAL1 in dPer-Cry_mRNA/dt",
+      "where": "Eq. 16, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "PerCry_m",
+      "target": "PERCRY",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Per/Cry mRNA is translated into cytoplasmic PER/CRY protein (nonlinear, exponent q).",
+      "term": "k_2b*Per-Cry_mRNA^q in dPER-CRY/dt",
+      "where": "Eq. 17, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "PERCRY",
+      "target": "PERCRY_N",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cytoplasmic PER/CRY protein is imported into the nucleus.",
+      "term": "k_2t*PER-CRY: loss in dPER-CRY/dt, gain in dPER-CRY(N)/dt",
+      "where": "Eq. 17-18, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "PERCRY_N",
+      "target": "PERCRY",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear PER/CRY protein is exported back to the cytoplasm.",
+      "term": "k_3t*PER-CRY(N): loss in dPER-CRY(N)/dt, gain in dPER-CRY/dt",
+      "where": "Eq. 17-18, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "PERCRY_N",
+      "target": "Bmal1_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Nuclear PER/CRY protein raises Bmal1 transcription (a lumped double-negative step through REV-ERBalpha, which is not a variable).",
+      "term": "v_4b*PER-CRY(N)^r/(k_4b^r + PER-CRY(N)^r) in dBmal1_mRNA/dt",
+      "where": "Eq. 19, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "Bmal1_m",
+      "target": "BMAL1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Bmal1 mRNA is translated into cytoplasmic BMAL1 protein.",
+      "term": "k_5b*Bmal1_mRNA in dBMAL1/dt",
+      "where": "Eq. 20, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "BMAL1",
+      "target": "BMAL1_N",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cytoplasmic BMAL1 protein is imported into the nucleus.",
+      "term": "k_5t*BMAL1: loss in dBMAL1/dt, gain in dBMAL1(N)/dt",
+      "where": "Eq. 20-21, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "BMAL1_N",
+      "target": "BMAL1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear BMAL1 protein is exported back to the cytoplasm.",
+      "term": "k_6t*BMAL1(N): loss in dBMAL1(N)/dt, gain in dBMAL1/dt",
+      "where": "Eq. 20-21, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "BMAL1_N",
+      "target": "CB",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear BMAL1 pairs with CLOCK to form the active BMAL1/CLOCK dimer.",
+      "term": "k_6a*BMAL1(N): loss in dBMAL1(N)/dt, gain in dCLOCK-BMAL1/dt",
+      "where": "Eq. 21-22, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "CB",
+      "target": "BMAL1_N",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The BMAL1/CLOCK dimer dissociates back to nuclear BMAL1.",
+      "term": "k_7a*CLOCK-BMAL1: loss in dCLOCK-BMAL1/dt, gain in dBMAL1(N)/dt",
+      "where": "Eq. 21-22, supplement p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FGRN",
+      "target": "P_m",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear cortisol-GR complex suppresses transcription of the proinflammatory cytokine (the anti-inflammatory arm of cortisol).",
+      "term": "(1 - k_fr*FGR(N)/(K_fr + FGR(N))) factor in dmRNA_P/dt",
+      "where": "Eq. 23, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "BMAL1_N",
+      "target": "P_m",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Nuclear BMAL1 suppresses transcription of the proinflammatory cytokine (clock control of inflammation).",
+      "term": "(1 - k_pc*BMAL1(N)/(K_pc + BMAL1(N))) factor in dmRNA_P/dt",
+      "where": "Eq. 23, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "PR",
+      "target": "P_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The cytokine-receptor complex raises transcription of the cytokine itself (positive autoregulation).",
+      "term": "(1 + PR) factor in dmRNA_P/dt",
+      "where": "Eq. 23, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P_m",
+      "target": "P",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Cytokine mRNA is translated into the proinflammatory mediator.",
+      "term": "k_in,P*mRNA_P in dP/dt",
+      "where": "Eq. 24, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FMRN",
+      "target": "Rp_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The nuclear cortisol-MR complex raises transcription of the cytokine receptor (the permissive, pro-inflammatory arm of low cortisol).",
+      "term": "k_mRNA_RP,in*(1 + k_fr2*FMR(N)/(K_fr2 + FMR(N))) in dmRNA_RP/dt",
+      "where": "Eq. 25, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "Rp_m",
+      "target": "Rp",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Cytokine receptor mRNA is translated into receptor.",
+      "term": "k_in,RP*mRNA_RP in dR_P/dt",
+      "where": "Eq. 26, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P",
+      "target": "Rp",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "The proinflammatory mediator binds its receptor, removing free receptor (the mediator pool itself is not depleted in the equations).",
+      "term": "-k_d*P*R_P in dR_P/dt",
+      "where": "Eq. 26, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "Rp",
+      "target": "PR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Receptor that has bound the mediator becomes the cytokine-receptor complex.",
+      "term": "k_d*P*R_P: loss in dR_P/dt, gain in dPR/dt",
+      "where": "Eq. 26-27, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P",
+      "target": "PR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The proinflammatory mediator drives formation of the cytokine-receptor complex.",
+      "term": "k_d*P*R_P in dPR/dt",
+      "where": "Eq. 27, supplement p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FGRN",
+      "target": "HSD1_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The nuclear cortisol-GR complex raises 11beta-HSD1 transcription.",
+      "term": "(1 + k_8b*FGR(N)/(K_8b + FGR(N))) factor in d11beta-HSD1_mRNA/dt",
+      "where": "Eq. 28, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "CB",
+      "target": "HSD1_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The BMAL1/CLOCK dimer raises 11beta-HSD1 transcription (stand-in for clock control through C/EBP-alpha).",
+      "term": "(1 + k_8c*CLOCK-BMAL1/(K_8c + CLOCK-BMAL1)) factor in d11beta-HSD1_mRNA/dt",
+      "where": "Eq. 28, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P",
+      "target": "HSD1_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Proinflammatory cytokines raise 11beta-HSD1 transcription.",
+      "term": "(1 + k_8p*P) factor in d11beta-HSD1_mRNA/dt",
+      "where": "Eq. 28, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "HSD1_m",
+      "target": "HSD1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "11beta-HSD1 mRNA is translated into enzyme.",
+      "term": "k_9a*11beta-HSD1_mRNA in d11beta-HSD1/dt",
+      "where": "Eq. 29, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "FGRN",
+      "target": "HSD2_m",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The nuclear cortisol-GR complex drives 11beta-HSD2 transcription (transcription is zero without it).",
+      "term": "k_10a*FGR(N)/(K_10a + FGR(N))*(1 - k_10b*P) in d11beta-HSD2_mRNA/dt",
+      "where": "Eq. 30, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "P",
+      "target": "HSD2_m",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Proinflammatory cytokines lower 11beta-HSD2 transcription.",
+      "term": "(1 - k_10b*P) factor in d11beta-HSD2_mRNA/dt",
+      "where": "Eq. 30, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "HSD2_m",
+      "target": "HSD2",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "11beta-HSD2 mRNA is translated into enzyme.",
+      "term": "k_11a*11beta-HSD2_mRNA in d11beta-HSD2/dt",
+      "where": "Eq. 31, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "HSD2",
+      "target": "E",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "11beta-HSD2 makes cortisone from cortisol; the rate is proportional to the enzyme level.",
+      "term": "+k_cat2*11beta-HSD2*F_periphery/(K_mE + F_periphery) in dE/dt",
+      "where": "Eq. 32, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    },
+    {
+      "source": "HSD1",
+      "target": "E",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "11beta-HSD1 consumes cortisone by converting it to cortisol; the rate is proportional to the enzyme level.",
+      "term": "-k_cat1*11beta-HSD1*E/(K_mF + E) in dE/dt",
+      "where": "Eq. 32, supplement p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1177_0748730417729929_095da2dfff/supplements/user/supplementary_material.pdf"
+    }
+  ],
+  "flags": [
+    "Light raises CRH degradation in this human model (Eq. 1 has 1 + light/(1+light)), the same sign as the group's nocturnal rat models and opposite to Rao 2018 (human, diurnal), where light slows CRH degradation. The edge follows the printed equation; a reviewer may want to confirm this is what the authors intended.",
+    "BMAL1/CLOCK has two edges of opposite sign onto Per/Cry mRNA: it activates transcription directly, and it sits in the denominator of the cortisol-GR entrainment term. Both are in Eq. 16; keep both when merging.",
+    "Cortisol has two edges of opposite sign onto each peripheral receptor (MR, GR): it speeds receptor activation and it removes active receptor by binding. Both are in Eq. 10 and Eq. 13.",
+    "Printed Eq. 21 (nuclear BMAL1) subtracts k_6d*BMAL1 (the cytoplasmic species) where a nuclear degradation term would be expected; the model card keeps the printed form as its default. It is a decay term, so no edge depends on it.",
+    "Receptor bookkeeping is not mass-balanced as printed (e.g. free MR is lost at k_b,MR*F*MR while the complex forms at k_on,MR*F*MR; nuclear complex is lost at k_re but returned at k_r). The 'becomes' edges describe the intended conversions.",
+    "Fig. 1 of the paper shows LPS and TLR4 that have no equation in the supplement."
+  ]
+}

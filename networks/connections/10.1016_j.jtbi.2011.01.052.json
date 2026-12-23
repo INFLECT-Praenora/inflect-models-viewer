@@ -1,0 +1,299 @@
+{
+  "doi": "10.1016/j.jtbi.2011.01.052",
+  "short": "Smith 2011",
+  "title": "Mathematical model of a three-stage innate immune response to a pneumococcal lung infection",
+  "area": "influenza",
+  "model": {
+    "name": "Three-stage innate immune response to pneumococcal lung infection",
+    "formalism": "Stage 1: ODE, 1 equation (Eq. 2). Stage 2: ODE, 6 equations (Eqs. 6-11). Stage 3: delay differential equations, 7 equations with one delay (Eqs. 12-18)",
+    "host": "mouse (BALB/cJ)",
+    "scope": "Streptococcus pneumoniae in the lung met in turn by resident alveolar macrophages (stage 1), cytokine-recruited neutrophils with epithelial damage and debris (stage 2), and monocyte-derived macrophages recruited after the neutrophils (stage 3)."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf",
+      "what": "pp. 3-9: Eqs. 1-18, Tables 1-3 and the text that defines each term"
+    },
+    {
+      "file": "materials/10.1016_j.jtbi.2011.01.052_1b6bf82f35/models/biomodels_BIOMD0000000924/7/Smith2011_V1.xml",
+      "what": "reaction list (lines 1355-1750) and the rate law for cytokine production (lines 357-457); stage 2 only"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/smith-2011-pneumococcal-lung-infection/model.ant",
+      "what": "whole file (stage 2 only; used to confirm Eqs. 6-11)"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "All three stages are covered: every interaction term of Eq. 2, Eqs. 3-5, Eqs. 6-11 and Eqs. 12-18 is listed, and each edge says which stages contain it. The BioModels file and the model card hold stage 2 only. The supplement (sensitivity analysis figures) was not read because it adds no model structure.",
+  "nodes": [
+    {
+      "id": "P",
+      "name": "Bacteria",
+      "symbol": "P",
+      "kind": "pathogen",
+      "compartment": "lung",
+      "note": "Streptococcus pneumoniae strain D39 (type 2)"
+    },
+    {
+      "id": "MA",
+      "name": "Alveolar macrophages",
+      "symbol": "M_A*",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Whole resident pool (resting M_R plus cytokine-releasing M_C); not a state variable, held constant at M_A* = s/d = 10^6 cells"
+    },
+    {
+      "id": "MC",
+      "name": "Macrophages (activated)",
+      "symbol": "M_C",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "The part of the alveolar macrophages that is releasing cytokine; at quasi-steady state M_C* = theta_M*P*M_A*/(d + kappa + theta_M*P) (stages 2 and 3)"
+    },
+    {
+      "id": "EU",
+      "name": "Target cells (uninfected epithelium)",
+      "symbol": "E_U",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Epithelial cells with no pneumococci attached (stages 2 and 3)"
+    },
+    {
+      "id": "EA",
+      "name": "Epithelial cells (bacteria attached)",
+      "symbol": "E_A",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Epithelial cells with pneumococci attached to surface receptors; they die at rate d_E (stages 2 and 3)"
+    },
+    {
+      "id": "C",
+      "name": "Pro-inflammatory cytokines (IL-1 and TNF, lumped)",
+      "symbol": "C",
+      "kind": "mediator",
+      "compartment": "lung",
+      "note": "One variable standing for IL-1 and TNF-alpha (stages 2 and 3)"
+    },
+    {
+      "id": "N",
+      "name": "Neutrophils",
+      "symbol": "N",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Recruited neutrophils (stages 2 and 3)"
+    },
+    {
+      "id": "D",
+      "name": "Cell debris",
+      "symbol": "D",
+      "kind": "tissue",
+      "compartment": "lung",
+      "note": "Dead neutrophils and dead epithelial cells, arbitrary units (stages 2 and 3)"
+    },
+    {
+      "id": "M",
+      "name": "Macrophages (monocyte-derived)",
+      "symbol": "M",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Recruited macrophages (stage 3 only)"
+    }
+  ],
+  "edges": [
+    {
+      "source": "MA",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Alveolar macrophages phagocytose bacteria; the rate per macrophage falls as bacterial numbers rise (saturation function f), which creates the dose threshold. All three stages.",
+      "term": "-gamma_MA*f(P,M_A*)*M_A**P in dP/dt, with f(P,M_A) = n^x*M_A/(P^x + n^x*M_A)",
+      "where": "Eq. 1, p. 3; Eq. 2, p. 4; Eq. 6, p. 7; Eq. 12, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "D",
+      "target": "MA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Debris occupies alveolar macrophages and lowers their phagocytosis of bacteria by the factor 1/(1 + k_d*D*M_A*). Stages 2 and 3.",
+      "term": "gamma_MA*f(P,M_A*)/(1 + k_d*D*M_A*) * M_A**P in dP/dt",
+      "where": "Eq. 6, p. 7; Eq. 12, p. 8; text, p. 6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "N",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Neutrophils phagocytose bacteria. Stages 2 and 3.",
+      "term": "-gamma_N*N*P in dP/dt",
+      "where": "Eq. 6, p. 7; Eq. 12, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "P",
+      "target": "EU",
+      "relation": "infects",
+      "sign": "-",
+      "detail": "Bacteria attach to epithelial cells (adherence to surface receptors, not intracellular infection), which removes cells from the unattached pool; the bacterial count is not reduced by attachment. Stages 2 and 3.",
+      "term": "-omega*P*E_U in dE_U/dt",
+      "where": "Eq. 7, p. 7; Eq. 13, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "EU",
+      "target": "EA",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Epithelial cells that bacteria attach to move to the bacteria-attached pool. Stages 2 and 3.",
+      "term": "+omega*P*E_U in dE_A/dt",
+      "where": "Eq. 8, p. 7; Eq. 14, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "EA",
+      "target": "C",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Epithelial cells with bacteria attached (injured epithelium) release pro-inflammatory cytokine. Stages 2 and 3.",
+      "term": "alpha*E_A/(1 + k_n*N) in dC/dt",
+      "where": "Eq. 9, p. 7; Eq. 15, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "P",
+      "target": "MC",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Contact with bacteria switches resting alveolar macrophages into the cytokine-releasing state at rate theta_M*P. Stages 2 and 3.",
+      "term": "theta_M*P*M_R in dM_C/dt; at quasi-steady state M_C* = theta_M*P*M_A*/(d + kappa + theta_M*P)",
+      "where": "Eqs. 3-5, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "MA",
+      "target": "MC",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting alveolar macrophages (part of the constant pool) convert to the cytokine-releasing state when they meet bacteria, and revert at rate kappa. Stages 2 and 3.",
+      "term": "-theta_M*P*M_R in dM_R/dt, +theta_M*P*M_R in dM_C/dt, with M_A* = M_R + M_C",
+      "where": "Eqs. 3-4, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "MC",
+      "target": "C",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated alveolar macrophages release pro-inflammatory cytokine at rate nu per cell. Stages 2 and 3.",
+      "term": "nu*theta_M*P*M_A*/((d + kappa + theta_M*P)*(1 + k_n*N)) in dC/dt",
+      "where": "Eq. 9, p. 7; Eq. 15, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "N",
+      "target": "C",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Neutrophils lower cytokine production by both the epithelium and the activated macrophages by the factor 1/(1 + k_n*N); this stands in for anti-inflammatory signals such as IL-10 and nitric oxide, which are not modelled. Stages 2 and 3.",
+      "term": "1/(1 + k_n*N) on both production terms in dC/dt",
+      "where": "Eq. 9, p. 7; Eq. 15, p. 8; text, pp. 5-6",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "C",
+      "target": "N",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Pro-inflammatory cytokine recruits neutrophils into the lung, up to a maximum number N_max. Stages 2 and 3.",
+      "term": "eta*C*(1 - N/N_max) in dN/dt",
+      "where": "Eq. 10, p. 7; Eq. 16, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "P",
+      "target": "N",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Bacteria kill neutrophils (bacteria-induced apoptosis and necrosis). Stages 2 and 3.",
+      "term": "-d_NP*N*P in dN/dt",
+      "where": "Eq. 10, p. 7; Eq. 16, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "N",
+      "target": "D",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Dead neutrophils turn into debris, both those killed by bacteria and those that die naturally. Stages 2 and 3.",
+      "term": "rho_1*d_NP*N*P + rho_2*d_N*N in dD/dt",
+      "where": "Eq. 11, p. 7; Eq. 17, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "EA",
+      "target": "D",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Epithelial cells with bacteria attached die and turn into debris. Stages 2 and 3.",
+      "term": "rho_3*d_E*E_A in dD/dt",
+      "where": "Eq. 11, p. 7; Eq. 17, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "MA",
+      "target": "D",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Alveolar macrophages clear debris. Stages 2 and 3.",
+      "term": "-d_D*D*M_A* in dD/dt",
+      "where": "Eq. 11, p. 7; Eq. 17, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "N",
+      "target": "M",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Neutrophils drive recruitment of monocyte-derived macrophages after a delay tau of 12 hours, up to a maximum number M_max. Stage 3 only.",
+      "term": "xi*N(t - tau)*(1 - M/M_max) in dM/dt",
+      "where": "Eq. 18, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    },
+    {
+      "source": "M",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Monocyte-derived macrophages phagocytose bacteria. Stage 3 only.",
+      "term": "-gamma_m*M*P in dP/dt",
+      "where": "Eq. 12, p. 8",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1016_j.jtbi.2011.01.052_1b6bf82f35.pdf"
+    }
+  ],
+  "flags": [
+    "Debris -> Alveolar macrophages (inhibits) encodes the factor 1/(1 + k_d*D*M_A*) on the macrophage phagocytosis term. Macrophages are a constant here, so the edge could equally be drawn as debris protecting bacteria; it was put on the macrophages because the paper says 'their ability to phagocytose pneumococci is inhibited'.",
+    "Paper and BioModels file disagree on brackets in the macrophage cytokine term: the paper (Eq. 9) has (d + kappa + theta_M*P)*(1 + k_n*N) in the denominator, the BioModels SBML (Smith2011_V1.xml, lines 433-451) and the model card have d + kappa + theta_M*P*(1 + k_n*N). The connections and their signs are the same; the paper's version is kept.",
+    "Some stage 2 parameter values in the BioModels file differ from Table 2 of the paper (for example d_NP 1.76e-7 against 2.5e-7, d_D 1.4e-7 against 2.5e-6, rho_1 0.15 against 0.1). This does not change any edge.",
+    "The alveolar macrophage pool is split into two nodes: the whole constant pool (which phagocytoses and clears debris) and its cytokine-releasing subset M_C (which is eliminated from the final equations by a quasi-steady-state formula, Eq. 5). The resting subset M_R has no node of its own.",
+    "Bacteria -> Target cells uses the relation 'infects' for bacterial attachment to epithelial cells; nothing is infected in the intracellular sense.",
+    "BioModels BIOMD0000000924 is annotated with the human taxon (9606) although the paper's data are from mice."
+  ]
+}

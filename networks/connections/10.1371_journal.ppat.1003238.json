@@ -1,0 +1,190 @@
+{
+  "doi": "10.1371/journal.ppat.1003238",
+  "short": "Smith 2013",
+  "title": "Kinetics of Coinfection with Influenza A Virus and Streptococcus pneumoniae",
+  "area": "influenza",
+  "model": {
+    "name": "Influenza A virus - pneumococcus coinfection model",
+    "formalism": "ODE, 5 equations (Eqs. 6-10); built from a 4-equation influenza model (Eqs. 1-4) and a 1-equation pneumococcus model (Eq. 5)",
+    "host": "mouse (BALB/cJ)",
+    "scope": "Target-cell-limited influenza A infection of lung epithelium followed 7 days later by Streptococcus pneumoniae, with alveolar macrophages held at a constant number and four virus-bacteria interaction terms."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf",
+      "what": "pp. 10-11: Eqs. 1-10, the function f(P,M_A) and the description of each interaction term"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/smith-2013-influenza-pneumococcal-coinfection/model.ant",
+      "what": "whole file (project reconstruction; confirms Eqs. 6-10)"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "All interaction terms of Eqs. 6-10 are listed (Eqs. 1-5 are the same model without the coinfection terms). A bacteria-induced rise in viral infectivity is mentioned as tested but is not in the published equations, so it is not an edge. Text S1 (Bayesian ensemble and sensitivity analysis) is not in the collection and was not needed for the model structure.",
+  "nodes": [
+    {
+      "id": "T",
+      "name": "Target cells (uninfected epithelium)",
+      "symbol": "T",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Susceptible epithelial cells"
+    },
+    {
+      "id": "I1",
+      "name": "Infected cells (eclipse)",
+      "symbol": "I1",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Infected, not yet producing virus"
+    },
+    {
+      "id": "I2",
+      "name": "Infected cells (productive)",
+      "symbol": "I2",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": ""
+    },
+    {
+      "id": "V",
+      "name": "Virus",
+      "symbol": "V",
+      "kind": "pathogen",
+      "compartment": "lung",
+      "note": "Influenza A virus PR8 or PR8-PB1-F2(1918), infectious virus (TCID50)"
+    },
+    {
+      "id": "P",
+      "name": "Bacteria",
+      "symbol": "P",
+      "kind": "pathogen",
+      "compartment": "lung",
+      "note": "Streptococcus pneumoniae (D39; A66.1 also used)"
+    },
+    {
+      "id": "MA",
+      "name": "Alveolar macrophages",
+      "symbol": "M_A*",
+      "kind": "cell",
+      "compartment": "lung",
+      "note": "Not a state variable: held at the quasi-steady state M_A* = s/d"
+    }
+  ],
+  "edges": [
+    {
+      "source": "V",
+      "target": "T",
+      "relation": "infects",
+      "sign": "-",
+      "detail": "Virus infects susceptible epithelial cells, which removes them from the uninfected pool.",
+      "term": "-beta*T*V in dT/dt",
+      "where": "Eq. 6, p. 11 (also Eq. 1, p. 10)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "T",
+      "target": "I1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Newly infected target cells enter the eclipse phase.",
+      "term": "+beta*T*V in dI1/dt",
+      "where": "Eq. 7, p. 11 (also Eq. 2, p. 10)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "I1",
+      "target": "I2",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Eclipse-phase cells become virus-producing cells at rate k.",
+      "term": "-k*I1 in dI1/dt, +k*I1 in dI2/dt",
+      "where": "Eqs. 7-8, p. 11 (also Eqs. 2-3, p. 10)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "I2",
+      "target": "V",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Productively infected cells release virus.",
+      "term": "p*I2 in dV/dt",
+      "where": "Eq. 9, p. 11 (also Eq. 4, p. 10)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "P",
+      "target": "I1",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Bacteria attached to infected cells add a toxic death rate to eclipse-phase infected cells.",
+      "term": "-mu*I1*P in dI1/dt",
+      "where": "Eq. 7, p. 11",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "P",
+      "target": "I2",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Bacteria attached to infected cells add a toxic death rate to productively infected cells.",
+      "term": "-mu*I2*P in dI2/dt",
+      "where": "Eq. 8, p. 11",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "P",
+      "target": "V",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Bacteria increase virus production and release from productively infected cells, which produces the viral rebound after bacterial challenge.",
+      "term": "p*I2*(1 + a*P^z) in dV/dt",
+      "where": "Eq. 9, p. 11",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "V",
+      "target": "P",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Virus raises the tissue carrying capacity for bacteria in proportion to free virus (more sites for bacterial adherence to epithelium), allowing more bacterial growth.",
+      "term": "r*P*(1 - P/(K_P*(1 + psi*V))) in dP/dt",
+      "where": "Eq. 10, p. 11",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "MA",
+      "target": "P",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Alveolar macrophages phagocytose bacteria; the rate per macrophage falls as bacterial numbers rise (saturation function f).",
+      "term": "-gamma_MA*f(P,M_A*)*M_A**P*(1 - phi*V/(K_PV + V)) in dP/dt, with f(P,M_A) = n^2*M_A/(P^2 + n^2*M_A)",
+      "where": "Eq. 10, p. 11; f(P,M_A) and Eq. 5, p. 10",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    },
+    {
+      "source": "V",
+      "target": "MA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Virus lowers the rate at which alveolar macrophages phagocytose bacteria, by up to the fraction phi, as a saturating function of viral load.",
+      "term": "(1 - phi*V/(K_PV + V)) multiplying the phagocytosis term in dP/dt",
+      "where": "Eq. 10, p. 11",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1371_journal.ppat.1003238_155069226b.pdf"
+    }
+  ],
+  "flags": [
+    "Virus -> Alveolar macrophages (inhibits) encodes the factor (1 - phi*V/(K_PV + V)) on the macrophage phagocytosis term. Macrophages are a constant in this model, so the edge could equally be drawn as virus protecting bacteria; it was put on the macrophages because the paper names the term 'decreased rate of phagocytosis by alveolar macrophages'.",
+    "The draft hint sheet gave f(P,M_A) with M_A squared; the PDF (p. 10) prints f(P,M_A) = n^2*M_A/(P^2 + n^2*M_A), which is what is recorded here."
+  ]
+}

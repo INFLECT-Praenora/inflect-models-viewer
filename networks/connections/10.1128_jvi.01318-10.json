@@ -1,0 +1,188 @@
+{
+  "doi": "10.1128/jvi.01318-10",
+  "short": "Canini 2011",
+  "title": "Population Modeling of Influenza A/H1N1 Virus Kinetics and Symptom Dynamics",
+  "area": "influenza",
+  "model": {
+    "name": "Virus kinetics / symptom dynamics (VKSD) model",
+    "formalism": "ODE, 7 equations (6 for virus kinetics, 1 for the systemic symptom score), fitted as a nonlinear mixed-effects population model",
+    "host": "human (healthy adult volunteers experimentally challenged with influenza A/Texas/91 H1N1)",
+    "scope": "Target-cell-limited influenza infection of the upper respiratory tract coupled to a lumped cytokine response, NK cells and a systemic symptom score."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf",
+      "what": "PDF pp. 2-4 (journal pp. 2764-2766): Methods, the unnumbered model equations in the paragraphs 'Structural VK model' and 'Structural SD model' on PDF p. 3, and Fig. 1"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/canini-2011-influenza-symptoms/model.ant",
+      "what": "project model card (path relative to project root), lines 8-14; used only to confirm the paper's equations"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "All seven equations were read in the PDF and agree term by term with the project model card. The equations carry no numbers in the paper, so 'where' names the paragraph and the PDF page. The statistical layer (random effects, residual error) is not biology and is left out.",
+  "nodes": [
+    {
+      "id": "T",
+      "name": "Target cells (uninfected epithelium)",
+      "symbol": "T",
+      "kind": "cell",
+      "compartment": "upper respiratory tract",
+      "note": ""
+    },
+    {
+      "id": "I1",
+      "name": "Infected cells (eclipse)",
+      "symbol": "I1",
+      "kind": "cell",
+      "compartment": "upper respiratory tract",
+      "note": "Infected, not yet producing virus."
+    },
+    {
+      "id": "I2",
+      "name": "Infected cells (productive)",
+      "symbol": "I2",
+      "kind": "cell",
+      "compartment": "upper respiratory tract",
+      "note": ""
+    },
+    {
+      "id": "V",
+      "name": "Virus",
+      "symbol": "V",
+      "kind": "pathogen",
+      "compartment": "upper respiratory tract",
+      "note": "Influenza A/H1N1; infectious titre in nasal wash (TCID50/ml)."
+    },
+    {
+      "id": "F",
+      "name": "Innate cytokines (lumped)",
+      "symbol": "F",
+      "kind": "mediator",
+      "compartment": "",
+      "note": "One compartment for all cytokines; the paper names IFN-alpha and IL-6 as examples. Not measured, arbitrary units."
+    },
+    {
+      "id": "NK",
+      "name": "NK cells",
+      "symbol": "NK",
+      "kind": "cell",
+      "compartment": "",
+      "note": "Not measured, arbitrary units."
+    },
+    {
+      "id": "S",
+      "name": "Systemic symptoms",
+      "symbol": "S",
+      "kind": "physiology",
+      "compartment": "",
+      "note": "Systemic symptom score (0-12): muscle ache, fatigue, headache, feverish feeling."
+    }
+  ],
+  "edges": [
+    {
+      "source": "V",
+      "target": "T",
+      "relation": "infects",
+      "sign": "-",
+      "detail": "Free virus infects uninfected target epithelial cells, removing them from the susceptible pool.",
+      "term": "-βTV in dT/dt",
+      "where": "'Structural VK model' equations, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    },
+    {
+      "source": "T",
+      "target": "I1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Target cells infected by virus become infected cells that do not yet produce virus.",
+      "term": "+βTV in dI1/dt",
+      "where": "'Structural VK model' equations, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    },
+    {
+      "source": "I1",
+      "target": "I2",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Eclipse-phase infected cells become productively infected cells.",
+      "term": "kI1 (loss in dI1/dt, gain in dI2/dt)",
+      "where": "'Structural VK model' equations, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    },
+    {
+      "source": "I2",
+      "target": "V",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Productively infected cells release free virus; the production rate is reduced by cytokines.",
+      "term": "pI2/(1 + ψF) in dV/dt",
+      "where": "'Structural VK model' equations, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    },
+    {
+      "source": "F",
+      "target": "V",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Cytokines lower the rate at which productively infected cells produce virus.",
+      "term": "factor 1/(1 + ψF) on pI2 in dV/dt",
+      "where": "'Structural VK model' equations, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    },
+    {
+      "source": "I2",
+      "target": "F",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Productively infected cells drive cytokine production, directly or through macrophages and dendritic cells that are not modelled; the rate is fixed at 1.",
+      "term": "+I2 in dF/dt",
+      "where": "'Structural VK model' equations, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    },
+    {
+      "source": "F",
+      "target": "NK",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Cytokines activate NK cells; the rate is fixed at 1.",
+      "term": "+F in dNK/dt",
+      "where": "'Structural VK model' equations, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    },
+    {
+      "source": "NK",
+      "target": "I2",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "NK cells kill productively infected cells.",
+      "term": "-τ I2 NK in dI2/dt",
+      "where": "'Structural VK model' equations, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    },
+    {
+      "source": "F",
+      "target": "S",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Cytokines induce systemic symptoms; the symptom score rises in proportion to the cytokine level and resolves at a constant rate.",
+      "term": "γF in dS/dt = γF - hS",
+      "where": "'Structural SD model' equation, p. 3 (journal p. 2765)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1128_jvi.01318-10_ee079eaacc.pdf"
+    }
+  ],
+  "flags": [
+    "The draft hint sheet wrote the cytokine effect parameter as phi; the PDF (equation text and Fig. 1) prints ψ (psi), which is used here.",
+    "Cytokines (F) and NK cells are unobserved, unit-free variables; their production/activation rates are fixed at 1 in the paper.",
+    "NK cells kill only productively infected cells (I2); eclipse-phase cells (I1) are not killed in the equations."
+  ]
+}

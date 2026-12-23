@@ -1,0 +1,351 @@
+{
+  "doi": "10.3389/fimmu.2016.00165",
+  "short": "Zarnitsyna 2016",
+  "title": "Mathematical Model Reveals the Role of Memory CD8 T Cell Populations in Recall Responses to Influenza",
+  "area": "influenza",
+  "model": {
+    "name": "Two-compartment within-host model of influenza and CD8 T cell memory",
+    "formalism": "ODE, 9 equations (basic model, Eqs. 1-9); a variant with activation of resident T cells has 10 equations (Eqs. 10-12 replace or extend Eqs. 2 and 9)",
+    "host": "human respiratory tract (decay rate of resident T cells estimated from mouse data)",
+    "scope": "Influenza infection of the respiratory tract, a lumped innate response, antigen-driven CD8 T cell expansion in lymph nodes, and the central-memory and tissue-resident CD8 T cells that shape recall infections."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf",
+      "what": "PDF pp. 2-5: section 2.1, Fig. 1, Table 1, Eqs. 1-9 (p. 3), Table 2 (p. 4), section 3.3 with Eqs. 10-12 (p. 5), Fig. 3 caption (p. 5)"
+    },
+    {
+      "file": "materials/10.3389_fimmu.2016.00165_b55b5ea6d4/PMC4861172.1/0001_text.txt",
+      "what": "lines 76-172, same sections as text"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/zarnitsyna-2016-memory-cd8-t-cells/model.ant",
+      "what": "project model card (path relative to project root), lines 8-16; confirms Eqs. 1-9 (the variant Eqs. 10-12 are not in the card)"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Every interaction term of Eqs. 1-9 (basic model) and Eqs. 10-12 (variant in which resident T cells must be activated before they kill) is listed; edges that belong to only one of the two are marked in 'detail'. Eqs. 1-9 agree with the project model card. The Supplementary Material (sensitivity figures S1, S2) was not read; it holds no further equations according to the main text.",
+  "nodes": [
+    {
+      "id": "T",
+      "name": "Target cells (uninfected epithelium)",
+      "symbol": "T",
+      "kind": "cell",
+      "compartment": "respiratory tract",
+      "note": ""
+    },
+    {
+      "id": "I",
+      "name": "Infected cells (productive)",
+      "symbol": "I",
+      "kind": "cell",
+      "compartment": "respiratory tract",
+      "note": "Single infected-cell class; the model has no eclipse phase."
+    },
+    {
+      "id": "V",
+      "name": "Virus",
+      "symbol": "V",
+      "kind": "pathogen",
+      "compartment": "respiratory tract",
+      "note": "Influenza A virus titre (TCID50/ml)."
+    },
+    {
+      "id": "M",
+      "name": "Innate cytokines (lumped)",
+      "symbol": "M",
+      "kind": "mediator",
+      "compartment": "respiratory tract",
+      "note": "The paper calls this 'innate immunity (cytokines)', normalised to a maximum of 1, and says it acts via type I interferons."
+    },
+    {
+      "id": "A",
+      "name": "Antigen (presented by dendritic cells)",
+      "symbol": "A",
+      "kind": "other",
+      "compartment": "lymph node",
+      "note": "Dendritic cells are not modelled separately; antigen and the cells that carry it are one variable."
+    },
+    {
+      "id": "TP",
+      "name": "CD8 T cells (precursor)",
+      "symbol": "T_P",
+      "kind": "cell",
+      "compartment": "lymph node",
+      "note": "Influenza-specific precursors: naive cells, plus central memory cells at a recall infection."
+    },
+    {
+      "id": "TE",
+      "name": "CD8 T cells (effector)",
+      "symbol": "T_E",
+      "kind": "cell",
+      "compartment": "lymph node",
+      "note": "The paper's 'proliferating' or 'expanding' cells."
+    },
+    {
+      "id": "TM",
+      "name": "CD8 T cells (memory)",
+      "symbol": "T_M",
+      "kind": "cell",
+      "compartment": "lymph node",
+      "note": "Central memory; assumed not to decay."
+    },
+    {
+      "id": "TR",
+      "name": "CD8 T cells (tissue-resident)",
+      "symbol": "T_R",
+      "kind": "cell",
+      "compartment": "respiratory tract",
+      "note": "Resident cells at the site of infection. In the variant model these are the resting resident cells that cannot yet kill."
+    },
+    {
+      "id": "TRA",
+      "name": "CD8 T cells (tissue-resident, activated)",
+      "symbol": "T_RA",
+      "kind": "cell",
+      "compartment": "respiratory tract",
+      "note": "Exists only in the variant model (Eqs. 10-12)."
+    }
+  ],
+  "edges": [
+    {
+      "source": "V",
+      "target": "T",
+      "relation": "infects",
+      "sign": "-",
+      "detail": "Free virus infects susceptible epithelial cells, removing them from the target pool.",
+      "term": "-βTV in dT/dt",
+      "where": "Eq. 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "T",
+      "target": "I",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Target cells infected by virus become infected cells.",
+      "term": "+βTV in dI/dt",
+      "where": "Eq. 2, p. 3 (same term in Eq. 10, p. 5)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "I",
+      "target": "V",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Infected cells produce new virus.",
+      "term": "pI in dV/dt",
+      "where": "Eq. 3, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "I",
+      "target": "M",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Infected cells activate the innate response; activation saturates with the number of infected cells and the response has a maximum of 1.",
+      "term": "σ_M I/(ϕ_M + I) (1 - M) in dM/dt",
+      "where": "Eq. 4, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "M",
+      "target": "T",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The innate response turns uninfected cells refractory to infection, which removes them from the susceptible pool; refractory cells are not tracked and do not revert.",
+      "term": "-k_M M T in dT/dt",
+      "where": "Eq. 1, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TR",
+      "target": "I",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Basic model only: resident CD8 T cells kill infected cells. In the variant model only the activated resident cells kill.",
+      "term": "-k_R T_R I in dI/dt",
+      "where": "Eq. 2, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "V",
+      "target": "A",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Antigen is brought to the lymph node by dendritic cells at a rate proportional to the amount of virus at the site of infection.",
+      "term": "γV in dA/dt",
+      "where": "Eq. 5, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TP",
+      "target": "TE",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Precursor CD8 T cells are recruited into the proliferating effector pool at a rate that saturates with antigen.",
+      "term": "ρ T_P A/(ϕ + A) (loss in dT_P/dt, gain in dT_E/dt)",
+      "where": "Eqs. 6 and 7, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "A",
+      "target": "TE",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Antigen drives both the recruitment of precursors into the effector pool and the clonal expansion of effectors; antigen also holds back effector apoptosis and conversion to memory, which proceed only as antigen clears.",
+      "term": "ρ (T_P + T_E) A/(ϕ + A) - (α + r) T_E (1 - A/(ϕ + A)) in dT_E/dt",
+      "where": "Eq. 7, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TE",
+      "target": "TE",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Clonal expansion: effector cells divide at a per-cell rate that saturates with antigen, so growth is proportional to their own number.",
+      "term": "ρ T_E A/(ϕ + A) in dT_E/dt",
+      "where": "Eq. 7, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TE",
+      "target": "TM",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "As antigen clears, effector cells differentiate into long-lived central memory cells.",
+      "term": "r T_E (1 - A/(ϕ + A)) (loss in dT_E/dt, gain in dT_M/dt)",
+      "where": "Eqs. 7 and 8, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "A",
+      "target": "TM",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Antigen blocks the conversion of effector cells into central memory; memory forms only once antigen has fallen.",
+      "term": "factor (1 - A/(ϕ + A)) on r T_E in dT_M/dt",
+      "where": "Eq. 8, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TE",
+      "target": "TR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Basic model only: effector cells migrate from the lymph node to the respiratory tract and become resident T cells. In the variant model they arrive as activated resident cells instead.",
+      "term": "μ T_E M (loss in dT_E/dt, gain in dT_R/dt)",
+      "where": "Eqs. 7 and 9, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "M",
+      "target": "TR",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Basic model only: the innate cytokine signal drives the migration of effector CD8 T cells to the respiratory tract, where they become resident cells.",
+      "term": "μ T_E M in dT_R/dt",
+      "where": "Eq. 9, p. 3",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TM",
+      "target": "TP",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "At a recall infection the central memory cells left by the previous infection are added to the precursor pool. This is a rule for the starting values of the next simulated infection, not a term of the equations.",
+      "term": "initial T_P of the secondary infection = T_P + T_M at the end of the primary infection",
+      "where": "section 2.1, paragraph below Table 1, p. 3; Fig. 3 caption, p. 5",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TRA",
+      "target": "I",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Variant model only: activated resident CD8 T cells kill infected cells; resting resident cells do not.",
+      "term": "-k_R T_RA I in dI/dt",
+      "where": "Eq. 10, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TR",
+      "target": "TRA",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Variant model only: resting resident T cells become activated resident T cells on contact with virus.",
+      "term": "k_act T_R V (loss in dT_R/dt, gain in dT_RA/dt)",
+      "where": "Eqs. 11 and 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "V",
+      "target": "TRA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Variant model only: virus activates resident T cells, at a rate proportional to the virus titre.",
+      "term": "+k_act T_R V in dT_RA/dt",
+      "where": "Eq. 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TRA",
+      "target": "TR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Variant model only: activated resident T cells revert to the resting resident state; as printed, the reversion rate is multiplied by a saturating function of virus.",
+      "term": "k_RM T_RA V/(ϕ_R + V) (loss in dT_RA/dt, gain in dT_R/dt)",
+      "where": "Eqs. 11 and 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "TE",
+      "target": "TRA",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Variant model only: effector cells that migrate to the respiratory tract enter the activated resident pool.",
+      "term": "μ T_E M in dT_RA/dt (lost from T_E in dT_E/dt)",
+      "where": "Eq. 12, p. 5 (loss term in Eq. 7, p. 3)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    },
+    {
+      "source": "M",
+      "target": "TRA",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Variant model only: the innate cytokine signal drives the migration of effector CD8 T cells to the respiratory tract, where they arrive as activated resident cells.",
+      "term": "μ T_E M in dT_RA/dt",
+      "where": "Eq. 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fimmu.2016.00165_b55b5ea6d4.pdf"
+    }
+  ],
+  "flags": [
+    "Variant model, Eqs. 11-12 (p. 5): the reversion of activated resident T cells to the resting state is printed as k_RM T_RA V/(ϕ_R + V), so it grows with virus. One would expect reversion to grow as virus falls; recorded as printed. No separate virus-to-resting-cell edge was added for this.",
+    "The innate variable M is a lumped, normalised 'innate immunity (cytokines)' term that the paper says acts via type I interferons. It is named 'Innate cytokines (lumped)' here; merge with 'Type I interferon' only by decision of the reviewer.",
+    "The effect of M on target cells is conversion to an untracked refractory state. It is coded as 'inhibits' with sign - on the susceptible pool; it is protective, not cell killing.",
+    "The edge memory -> precursor is a re-initialisation rule between simulated infections (Fig. 3 caption), not an equation term.",
+    "Antigen holding back effector contraction (the factor 1 - A/(ϕ + A) on apoptosis) is folded into the antigen -> effector edge rather than listed as its own edge.",
+    "The project model card covers only the basic model (Eqs. 1-9); the variant edges rest on the paper alone."
+  ]
+}

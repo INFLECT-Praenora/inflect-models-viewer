@@ -1,0 +1,503 @@
+{
+  "doi": "10.1126/sciadv.adg7668",
+  "short": "Burt 2023",
+  "title": "Distribution modeling quantifies collective TH cell decision circuits in chronic inflammation",
+  "area": "immune_signalling",
+  "model": {
+    "name": "Response-time model of Th1 / Tfh cell dynamics in acute and chronic LCMV infection (with the simpler proliferation-control models it is built on)",
+    "formalism": "ODE with Erlang-distributed waiting times (linear-chain trick). The infection model has 14 cell states (naive, precursor, 3 intermediate and 1 terminal effector stage each for Th1 and Tfh, plus chronic and memory states) and 4 molecular variables (antigen, Myc, IL-2, IL-10); the code holds 146 ODEs once the chain sub-states are counted.",
+    "host": "mouse (LCMV infection; acute and chronic)",
+    "scope": "Activated naive CD4 T cells become dividing precursors that branch into Th1 or Tfh effector cells and then into memory or chronic cells; antigen, IL-2, IL-10 and a Myc 'timer' set the branching probabilities and the division rate."
+  },
+  "sources_read": [
+    {
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0001_text.txt",
+      "what": "full text: Results on the proliferation models and the infection model, Table 2, Materials and Methods (Eqs. 1-3)"
+    },
+    {
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0002_pdf.pdf",
+      "what": "p. 7 (Fig. 4A model scheme), p. 8 (Table 2), p. 10 (Eqs. 1-3)"
+    },
+    {
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf",
+      "what": "Supplementary Text, pp. 2-5: Eqs. S1-S10 (page numbers in 'where' that say 'supplement' are pages of this PDF)"
+    },
+    {
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip",
+      "what": "read only, not run: Burt_etal_Figure4_Figure_5/chronic_infection_model.py (function ode, lines 43-193), model_params.py, Burt_etal_Figure3/models.py; a text search of utils_data_model.py and plot_Figure_5B.py for the acute/chronic settings"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/burt-2023-cd4-t-cell-infection/model.ant",
+      "what": "project model card (path relative to project root), lines 5-28 and 169-176; a translation of the Zenodo code, used to confirm the code reading"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "Complete for the LCMV infection model (Fig. 4, Eqs. S7-S10) and for the proliferation-control models of Fig. 3 (Eqs. S3-S5). The supplement does not spell out which cells make and consume IL-2 and IL-10 in the infection model, so those edges were read from the published code and are marked 'model file'. Left out: the minimal branching models of Fig. 1 (Eqs. S1-S2), whose cell types (ThX, ThY) and cytokines (c1, c2) are placeholders; the 'carrying capacity' variant of Fig. 3, which only stops division above a fixed cell number; cell death and the exponential decay of antigen, Myc, IL-2 and IL-10. Acute and chronic infection use the same wiring and differ only in the antigen input (code: load 1 with decay 0.26 per day for acute, load 5 with decay 0.01 per day for chronic).",
+  "nodes": [
+    {
+      "id": "Tn",
+      "name": "CD4 T cells (naive)",
+      "symbol": "A1 (S_N in the Fig. 3 models)",
+      "kind": "cell",
+      "compartment": "",
+      "note": "Antigen-specific naive cells that have just been activated."
+    },
+    {
+      "id": "Tp",
+      "name": "CD4 T cells (precursor)",
+      "symbol": "A2 (S_P in the Fig. 3 models)",
+      "kind": "cell",
+      "compartment": "",
+      "note": "Dividing precursors that mostly stay precursors (probability about 0.9 per division)."
+    },
+    {
+      "id": "Th1",
+      "name": "CD4 T cells (Th1)",
+      "symbol": "Th1_int (3 stages), Th1_t",
+      "kind": "cell",
+      "compartment": "",
+      "note": "Th1 effector cells: three dividing intermediate stages and a terminal stage."
+    },
+    {
+      "id": "Tfh",
+      "name": "CD4 T cells (Tfh)",
+      "symbol": "Tfh_int (3 stages), Tfh_t",
+      "kind": "cell",
+      "compartment": "",
+      "note": "T follicular helper effector cells: three dividing intermediate stages and a terminal stage."
+    },
+    {
+      "id": "Th1c",
+      "name": "CD4 T cells (Th1, chronic)",
+      "symbol": "Th1_c",
+      "kind": "cell",
+      "compartment": "",
+      "note": "Chronic (exhausted-like) phenotype."
+    },
+    {
+      "id": "Tfhc",
+      "name": "CD4 T cells (Tfh, chronic)",
+      "symbol": "Tfh_c",
+      "kind": "cell",
+      "compartment": "",
+      "note": ""
+    },
+    {
+      "id": "Th1m",
+      "name": "CD4 T cells (Th1, memory)",
+      "symbol": "Th1_m",
+      "kind": "cell",
+      "compartment": "",
+      "note": ""
+    },
+    {
+      "id": "Tfhm",
+      "name": "CD4 T cells (Tfh, memory)",
+      "symbol": "Tfh_m",
+      "kind": "cell",
+      "compartment": "",
+      "note": ""
+    },
+    {
+      "id": "Teff",
+      "name": "CD4 T cells (effector, generic)",
+      "symbol": "S_E",
+      "kind": "cell",
+      "compartment": "",
+      "note": "Only in the proliferation-control models of Fig. 3, where effector cells are one self-renewing pool without Th1/Tfh subtypes."
+    },
+    {
+      "id": "Treg",
+      "name": "Regulatory T cells",
+      "symbol": "n_Treg",
+      "kind": "cell",
+      "compartment": "",
+      "note": "Constant number; they act only as an IL-2 sink."
+    },
+    {
+      "id": "IL2",
+      "name": "IL-2",
+      "symbol": "IL2",
+      "kind": "mediator",
+      "compartment": "",
+      "note": ""
+    },
+    {
+      "id": "IL10",
+      "name": "IL-10",
+      "symbol": "IL10",
+      "kind": "mediator",
+      "compartment": "",
+      "note": ""
+    },
+    {
+      "id": "Myc",
+      "name": "Myc",
+      "symbol": "Myc",
+      "kind": "intracellular",
+      "compartment": "T cells",
+      "note": "Transcription factor used as a division 'timer': it starts high and only decays."
+    },
+    {
+      "id": "Ag",
+      "name": "Antigen",
+      "symbol": "ag",
+      "kind": "signal",
+      "compartment": "",
+      "note": "LCMV antigen load; decays exponentially and is not produced in the model (an input)."
+    }
+  ],
+  "edges": [
+    {
+      "source": "Tn",
+      "target": "Tp",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Activated naive CD4 T cells become dividing precursor cells after an Erlang-distributed waiting time.",
+      "term": "A1 --E(k_a1, beta_a1)--> 2 A2 (infection model); S_N --E(k_N, beta_N)--> S_P (Fig. 3 models)",
+      "where": "Eq. S7, supplement p. 4; Eq. S3, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Tp",
+      "target": "Tp",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Precursor cells self-renew: at each division both daughters stay precursors with probability about 0.9, which keeps a dividing pool that feeds the effector cells even in chronic infection.",
+      "term": "A2 --E(k_a2, beta_a2)--> 2 p_A2 A2, with p_A2 = lambda_A2,0 = 0.91",
+      "where": "Eq. S7, supplement p. 4; Table 2, main PDF p. 8",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Tp",
+      "target": "Th1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Precursors that leave the precursor pool branch into Th1 effector cells, which divide three more times before they are terminally differentiated.",
+      "term": "A2 --> 2 p_X X_int^1; X_int^i --> 2 X_int^(i+1), i = 1..3, X_int^4 = X_t; X = Th1",
+      "where": "Eq. S7, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Tp",
+      "target": "Tfh",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Precursors that leave the precursor pool branch into Tfh effector cells, which divide three more times before they are terminally differentiated.",
+      "term": "A2 --> 2 p_X X_int^1; X_int^i --> 2 X_int^(i+1), i = 1..3, X_int^4 = X_t; X = Tfh",
+      "where": "Eq. S7, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Ag",
+      "target": "Th1",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Antigen raises the probability that a precursor becomes a Th1 cell; because the branching probabilities are normalised, this lowers the Tfh share.",
+      "term": "p_i(ag, IL10) = lambda_i,0 + lambda_i,ag f(ag) + lambda_i,IL10 f(IL10), f(c) = c^3/(c^3 + K^3); in the code only Th1 has the antigen term: p1 = p1 + p1_ag * ag_eff",
+      "where": "Eq. S9, supplement p. 5; Fig. 4A, main PDF p. 7; chronic_infection_model.py line 129",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "IL10",
+      "target": "Tfh",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "IL-10 raises the probability that a precursor becomes a Tfh cell; because the branching probabilities are normalised, this lowers the Th1 share.",
+      "term": "p_i(ag, IL10) = lambda_i,0 + lambda_i,ag f(ag) + lambda_i,IL10 f(IL10); in the code only Tfh has the IL-10 term: p2 = p2 + p2_IL10 * IL10_pos",
+      "where": "Eq. S9, supplement p. 5; Fig. 4A, main PDF p. 7; chronic_infection_model.py line 130",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Ag",
+      "target": "Tp",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Antigen drives part of the division rate of precursor cells directly, independent of IL-2 and of the Myc timer; this keeps precursors dividing while antigen persists.",
+      "term": "beta_e = beta_e_hat [lambda_e,ag f(ag) + lambda_e,not-ag f(IL2) f(Myc) g(IL10)]; code: beta_p_prec = beta_eff * (prop_ag * ag_eff + ...)",
+      "where": "Eq. S10, supplement p. 5; chronic_infection_model.py line 146",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "IL2",
+      "target": "Tp",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "IL-2 is needed for the antigen-independent part of precursor division (a quorum-sensing control).",
+      "term": "f(IL2) = IL2^3/(IL2^3 + K^3) in the second term of beta_e (Eq. S10)",
+      "where": "Eq. S10, supplement p. 5; chronic_infection_model.py lines 120, 142, 146",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Myc",
+      "target": "Tp",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Myc permits the antigen-independent part of precursor division; as Myc decays this part switches off (a cell-intrinsic timer).",
+      "term": "f(Myc) = Myc^3/(Myc^3 + K_Myc^3) in the second term of beta_e (Eq. S10); dMyc/dt = -delta_Myc Myc",
+      "where": "Eq. S10, supplement p. 5; Eq. S4, supplement p. 3; chronic_infection_model.py lines 141-146",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "IL10",
+      "target": "Tp",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "IL-10 lowers the antigen-independent part of the precursor division rate.",
+      "term": "g(IL10) = (xi IL10^3 + K^3)/(IL10^3 + K^3) with xi < 1, in the second term of beta_e (Eq. S10)",
+      "where": "Eq. S10, supplement p. 5; chronic_infection_model.py lines 145-146",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Th1",
+      "target": "IL10",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Terminally differentiated Th1 effector cells secrete IL-10.",
+      "term": "Table 2 row 'Rate of IL-10 secretion by TH1 effector cells' (r_IL-10,e); code: IL10_prod = r_IL10_t * eff1_t + r_IL10_chr * n_chr1",
+      "where": "Table 2, main PDF p. 8; Fig. 4A, p. 7; chronic_infection_model.py line 108",
+      "basis": "paper rule or table",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0002_pdf.pdf"
+    },
+    {
+      "source": "Th1c",
+      "target": "IL10",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Chronic Th1 cells secrete IL-10, at a rate ten times higher per cell than Th1 effector cells in Table 2.",
+      "term": "Table 2 row 'Rate of IL-10 secretion by chronic TH1 cells' (r_IL-10,c); code: IL10_prod = r_IL10_t * eff1_t + r_IL10_chr * n_chr1",
+      "where": "Table 2, main PDF p. 8; Fig. 4A, p. 7; chronic_infection_model.py line 108",
+      "basis": "paper rule or table",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0002_pdf.pdf"
+    },
+    {
+      "source": "Tn",
+      "target": "IL2",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated naive cells secrete IL-2 (infection model and the IL-2 and mixed models of Fig. 3).",
+      "term": "'activated naive and precursor cells were the major sources of IL-2'; code: IL2_prod = r_IL2_naive * (sum(naive) + sum(prec)) + r_IL2_eff * n_eff",
+      "where": "Supplementary Text, supplement p. 3; chronic_infection_model.py line 118",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Tp",
+      "target": "IL2",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Precursor cells secrete IL-2 (infection model and the IL-2 and mixed models of Fig. 3).",
+      "term": "'activated naive and precursor cells were the major sources of IL-2'; code: IL2_prod = r_IL2_naive * (sum(naive) + sum(prec)) + r_IL2_eff * n_eff",
+      "where": "Supplementary Text, supplement p. 3; chronic_infection_model.py line 118",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Th1",
+      "target": "IL2",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Infection model, code only: Th1 effector cells secrete IL-2.",
+      "term": "r_IL2_eff * n_eff in IL2_prod, with n_eff = n_th1 + n_tfh",
+      "where": "chronic_infection_model.py lines 96 and 118 (model card model.ant line 173)",
+      "basis": "model file",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip"
+    },
+    {
+      "source": "Tfh",
+      "target": "IL2",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Infection model, code only: Tfh effector cells secrete IL-2.",
+      "term": "r_IL2_eff * n_eff in IL2_prod, with n_eff = n_th1 + n_tfh",
+      "where": "chronic_infection_model.py lines 96 and 118 (model card model.ant line 173)",
+      "basis": "model file",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip"
+    },
+    {
+      "source": "Treg",
+      "target": "IL2",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Regulatory T cells (a fixed number) take up IL-2, with saturating kinetics.",
+      "term": "IL2_cons_tregs = up_IL2 * n_tregs * il2_eff; Table 2 row 'No. regulatory T cells'; 'Treg -| IL-2' in Fig. 4A",
+      "where": "chronic_infection_model.py line 122; Fig. 4A, main PDF p. 7; Table 2, p. 8",
+      "basis": "model file",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip"
+    },
+    {
+      "source": "Th1",
+      "target": "IL2",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Infection model, code only: Th1 effector cells take up IL-2.",
+      "term": "IL2_cons_eff = up_IL2_eff * n_eff * il2_eff, with n_eff = n_th1 + n_tfh",
+      "where": "chronic_infection_model.py line 123 (model card model.ant line 173)",
+      "basis": "model file",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip"
+    },
+    {
+      "source": "Tfh",
+      "target": "IL2",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Infection model, code only: Tfh effector cells take up IL-2.",
+      "term": "IL2_cons_eff = up_IL2_eff * n_eff * il2_eff, with n_eff = n_th1 + n_tfh",
+      "where": "chronic_infection_model.py line 123 (model card model.ant line 173)",
+      "basis": "model file",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip"
+    },
+    {
+      "source": "Th1",
+      "target": "Th1m",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Terminally differentiated Th1 cells become Th1 memory cells at a constant rate.",
+      "term": "X_t --beta_m--> X_m, X = Th1",
+      "where": "Eq. S7, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Tfh",
+      "target": "Tfhm",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Terminally differentiated Tfh cells become Tfh memory cells at a constant rate.",
+      "term": "X_t --beta_m--> X_m, X = Tfh",
+      "where": "Eq. S7, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Th1",
+      "target": "Th1c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Terminally differentiated Th1 cells take on the chronic phenotype.",
+      "term": "X_t --beta_c--> X_c, X = Th1",
+      "where": "Eq. S7, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Tfh",
+      "target": "Tfhc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Terminally differentiated Tfh cells take on the chronic phenotype.",
+      "term": "X_t --beta_c--> X_c, X = Tfh",
+      "where": "Eq. S7, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Ag",
+      "target": "Th1c",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Code only: a high antigen load speeds up the conversion of terminal Th1 cells into chronic Th1 cells (up to 500-fold).",
+      "term": "fb_ag_chr = (fbfc_ag_chr * ag^hill + K_fbfc_ag^hill)/(ag^hill + K_fbfc_ag^hill); rate_chr = r_chr * fb_ag_chr",
+      "where": "chronic_infection_model.py lines 160-163 and 174-177 (model card model.ant lines 10, 25, 139)",
+      "basis": "model file",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip"
+    },
+    {
+      "source": "Ag",
+      "target": "Tfhc",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Code only: a high antigen load speeds up the conversion of terminal Tfh cells into chronic Tfh cells (up to 500-fold).",
+      "term": "fb_ag_chr = (fbfc_ag_chr * ag^hill + K_fbfc_ag^hill)/(ag^hill + K_fbfc_ag^hill); rate_chr = r_chr * fb_ag_chr",
+      "where": "chronic_infection_model.py lines 160-163 and 175-178 (model card model.ant lines 10, 25, 168)",
+      "basis": "model file",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip"
+    },
+    {
+      "source": "Tp",
+      "target": "Teff",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Proliferation-control models of Fig. 3 only: each precursor cell gives two effector cells.",
+      "term": "S_P --E(k_P, beta_P)--> 2 S_E",
+      "where": "Eq. S3, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Teff",
+      "target": "Teff",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Proliferation-control models of Fig. 3 only: effector cells keep dividing (clonal expansion) unless a control mechanism lowers the division rate.",
+      "term": "S_E --E(k_E, beta_E)--> 2 S_E",
+      "where": "Eq. S3, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "IL2",
+      "target": "Teff",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "IL-2 model and mixed model of Fig. 3: the division rate of effector cells rises with the IL-2 concentration.",
+      "term": "beta_E = beta_E_hat f(IL2), or beta_E = beta_E_hat f(IL2) f(Myc) in the mixed model; f(x) = x^3/(x^3 + K^3)",
+      "where": "Supplementary Text, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Myc",
+      "target": "Teff",
+      "relation": "proliferation",
+      "sign": "+",
+      "detail": "Timer model and mixed model of Fig. 3: effector cells divide only while Myc is still high.",
+      "term": "beta_E = beta_E_hat f(Myc), or beta_E = beta_E_hat f(IL2) f(Myc) in the mixed model; dMyc/dt = -delta_Myc Myc",
+      "where": "Supplementary Text and Eq. S4, supplement p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    },
+    {
+      "source": "Teff",
+      "target": "IL2",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Fig. 3 models, code only: effector cells take up IL-2 with saturating kinetics.",
+      "term": "dt_il2 = il2_production - up_il2 * n_eff * il2_global/(il2_global + K_il2_cons)",
+      "where": "Burt_etal_Figure3/models.py line 27; general uptake term in Eq. 3, main PDF p. 10",
+      "basis": "model file",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/models/zenodo_8169660/8169660/Immune_Cell_Dynamics_Model.zip"
+    },
+    {
+      "source": "Teff",
+      "target": "IL2",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Fig. 3 restimulation runs only: each restimulation makes effector cells secrete IL-2 for a while.",
+      "term": "r_IL2(t, tau) = r_IL2 exp(delta_IL2 (t - tau_i)) between restimulation events, 0 before the first one (sign of the exponent as printed)",
+      "where": "Eq. S5, supplement p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1126_sciadv.adg7668_bb2ada228b/PMC10881075.1/0008_media.pdf"
+    }
+  ],
+  "flags": [
+    "Table 2 (main PDF p. 8) labels do not match the symbols of Eqs. S9-S10: 'lambda_TH1,IL-10 = 10' is described as the IL-10 effect on Th1 branching and 'lambda_TFH,ag = 0.5' as an antigen effect, and 'lambda_e,ag' and 'xi_IL-10' are described as branching effects although in Eq. S10 they belong to proliferation. The published code is unambiguous (p1_ag = 0.5 acts on Th1, p2_IL10 = 10 acts on Tfh), agrees with Fig. 4A, and was followed for the two branching edges.",
+    "Eq. S10 names the regulated division rate beta_e, which the supplement also uses for intermediate effector cells. In the code the regulated rate (beta_p_prec) is applied to the precursor chain only, and intermediate effector cells divide at the constant rate beta_eff. The four proliferation edges are therefore drawn onto precursor cells.",
+    "The code contains two further feedback cytokines (called IFN-gamma from Th1 cells and IL-21 from Tfh cells) that could raise the Th1 and Tfh branching probabilities. The code comments say they are 'set to have no effect' (fb_cyto1 = fb_cyto2 = 0 in model_params.py) and the paper's equations do not contain them, so they are NOT listed. The project model card (model.ant lines 355, 358) has fb_cyto1 = fb_cyto2 = 1, i.e. the feedback switched on; someone should check which value the stored best fit really uses.",
+    "IL-2 and IL-10 sources and sinks in the infection model (effector cells make and consume IL-2, regulatory T cells consume IL-2, antigen accelerates the switch to chronic cells) are read from the code; the supplement only states them for the simpler Fig. 3 models or not at all. The antigen effect on the chronic switch is in the code only (Eq. S7 gives a constant rate beta_c).",
+    "Eq. S7 writes A1 -> 2 A2 (naive cells double when they become precursors); the code feeds precursors with naive[-1] * beta_naive without the factor 2. This does not change the wiring.",
+    "Eq. S5 as printed has a positive exponent although the text says IL-2 secretion declines after each restimulation; the sign was probably lost in typesetting.",
+    "Fig. 4A lists 'Ag, IFN-alpha, IL-2' as activating inputs to naive cells; IFN-alpha is not a variable in the equations or the code and is not listed.",
+    "The zip was read, not run. Only eight text files were extracted for reading; the stored fit results (pickle files) were not opened."
+  ]
+}

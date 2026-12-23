@@ -1,0 +1,1083 @@
+{
+  "doi": "10.1371/journal.pone.0270779",
+  "short": "Minucci 2024",
+  "title": "Agent-based vs. equation-based multi-scale modeling for macrophage polarization",
+  "area": "wound_macrophage",
+  "model": {
+    "name": "Macrophage M1/M2 polarization by TNF and IL-10: subcellular ODE model and agent-based model",
+    "formalism": "Two models of the same system. ODE half: 35 equations per macrophage (single cell, or ten cells sharing extracellular TNF and IL-10). Agent-based half: stochastic rules on a 40-by-40 grid, 20 min per step.",
+    "host": "generic macrophage (sterile lung inflammation; not species-specific)",
+    "scope": "How extracellular TNF (pro-inflammatory) and IL-10 (anti-inflammatory) drive a macrophage towards M1 (NF-kB pathway) or M2 (JAK-STAT3 pathway) activation, with A20, IkBa and SOCS negative feedback."
+  },
+  "sources_read": [
+    {
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf",
+      "what": "S1 Text, pp. 1-6: all 35 ODE equations with their term labels"
+    },
+    {
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0001_text.txt",
+      "what": "lines 75-298: Methods (ODE model, Table 1, multi-macrophage version, agent-based rules, Table 2)"
+    },
+    {
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf",
+      "what": "pp. 8-15: Fig 2 p. 9, agent-based rules pp. 10-12, Fig 3 p. 11, Table 2 p. 15 (used for page numbers)"
+    },
+    {
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0042_media.m",
+      "what": "ODE right-hand side source (read as text, not run), used to confirm the S1 Text equations"
+    },
+    {
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0039_media.m",
+      "what": "agent-based rule source (read as text, not run), used to confirm the rules stated in the article"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/minucci-2024-macrophage-tnf-il10-signalling/model.ant",
+      "what": "whole file (ODE half), used to confirm the S1 Text equations"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "The network is given once. The ODE half supplies the intracellular pathway (all interaction terms of the 35 equations, S1 Text). The agent-based half has no intracellular species: it tracks pro- and anti-inflammatory mediators (PIM, AIM), an M1 and an M2 activation level per macrophage, and one lumped SOCS level. The paper maps PIM to extracellular TNF, AIM to extracellular IL-10, M1 activation to TNF mRNA and M2 activation to IL-10 mRNA, so the agent-based rules are drawn onto the shared TNF and IL-10 nodes plus four agent-level nodes (Macrophages M1, Macrophages M2, Macrophages (total), SOCS lumped), and every such edge starts with 'Agent-based half'. The two halves differ in these ways: (1) macrophage recruitment driven by PIM and AIM exists only in the agent-based half; the ten-cell ODE version instead resets a cell to the naive state at the end of a random lifespan; (2) in the agent-based half SOCS damps M1 activation, M2 activation and AIM production directly, while in the ODE half SOCS3 blocks TNF transcription and SOCS1+SOCS3 block STAT3 activation; (3) in the agent-based half AIM lowers M1 activation and PIM production directly, while in the ODE half receptor-bound IL-10 acts through the factor k_in on IKK activation, IKK binding and NF-kB nuclear import; (4) the A20 and IkBa feedbacks exist only in the ODE half. Left out on purpose: first-order decay and degradation terms, diffusion of PIM and AIM on the grid, random movement, lifespans, the cap M1 + M2 <= 1 on the two activation levels, and the LPS/TLR4 variables that the code carries with zero derivatives.",
+  "nodes": [
+    {
+      "id": "TNF_ext",
+      "name": "TNF",
+      "symbol": "TNFa_ext (ODE); PIM (agent-based)",
+      "kind": "mediator",
+      "compartment": "extracellular",
+      "note": "Shared by all macrophages. The agent-based half calls this 'pro-inflammatory mediators' without naming a cytokine."
+    },
+    {
+      "id": "IL10_ext",
+      "name": "IL-10",
+      "symbol": "IL10_ext (ODE); AIM (agent-based)",
+      "kind": "mediator",
+      "compartment": "extracellular",
+      "note": "Shared by all macrophages. The agent-based half calls this 'anti-inflammatory mediators' without naming a cytokine."
+    },
+    {
+      "id": "TNFR",
+      "name": "TNF receptor (free)",
+      "symbol": "TNFaR",
+      "kind": "intracellular",
+      "compartment": "cell surface",
+      "note": "Total receptor is conserved."
+    },
+    {
+      "id": "TNF_R",
+      "name": "TNF-receptor complex",
+      "symbol": "TNFa/R",
+      "kind": "intracellular",
+      "compartment": "cell surface",
+      "note": ""
+    },
+    {
+      "id": "IKKn",
+      "name": "IKK (neutral)",
+      "symbol": "IKK_n",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "IkB kinase, resting form."
+    },
+    {
+      "id": "IKKa",
+      "name": "IKK (active)",
+      "symbol": "IKK_a",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "IKKi",
+      "name": "IKK (inactive)",
+      "symbol": "IKK_i",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Inactivated by A20; a dead end in the model."
+    },
+    {
+      "id": "IkBa_NFkB_c",
+      "name": "IkBa-NF-kB complex (cytosol)",
+      "symbol": "IkBa/NFkB_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "NF-kB held inactive by its inhibitor."
+    },
+    {
+      "id": "IKK_IkBa_NFkB",
+      "name": "IKK-IkBa-NF-kB complex",
+      "symbol": "IKKa/IkBa/NFkB_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "IkBa_mRNA",
+      "name": "IkBa mRNA",
+      "symbol": "IkBa_mrna",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "IkBa_c",
+      "name": "IkBa (cytosol)",
+      "symbol": "IkBa_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Free inhibitor of NF-kB."
+    },
+    {
+      "id": "IkBa_n",
+      "name": "IkBa (nucleus)",
+      "symbol": "IkBa_nuclear",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "IkBa_p",
+      "name": "IkBa (phosphorylated)",
+      "symbol": "IkBa_phospho",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Degradation product; only decays."
+    },
+    {
+      "id": "NFkB_c",
+      "name": "NF-kB (cytosol)",
+      "symbol": "NFkB_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Free NF-kB."
+    },
+    {
+      "id": "NFkB_n",
+      "name": "NF-kB (nucleus)",
+      "symbol": "NFkB_nuclear",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "Transcriptionally active NF-kB."
+    },
+    {
+      "id": "IkBa_NFkB_n",
+      "name": "IkBa-NF-kB complex (nucleus)",
+      "symbol": "IkBa/NFkB_nuclear",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "TNF_mRNA",
+      "name": "TNF mRNA",
+      "symbol": "TNFa_mrna",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "The paper's ODE readout of M1 activation."
+    },
+    {
+      "id": "TNF_c",
+      "name": "TNF (intracellular)",
+      "symbol": "TNFa_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "A20_mRNA",
+      "name": "A20 mRNA",
+      "symbol": "A20_mrna",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "A20",
+      "name": "A20",
+      "symbol": "A20_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "IL10R",
+      "name": "IL-10 receptor (free)",
+      "symbol": "IL10R",
+      "kind": "intracellular",
+      "compartment": "cell surface",
+      "note": "Total receptor is conserved."
+    },
+    {
+      "id": "IL10_R",
+      "name": "IL-10-receptor complex",
+      "symbol": "IL10/R",
+      "kind": "intracellular",
+      "compartment": "cell surface",
+      "note": ""
+    },
+    {
+      "id": "IL10_mRNA",
+      "name": "IL-10 mRNA",
+      "symbol": "IL10_mRNA",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "The paper's ODE readout of M2 activation."
+    },
+    {
+      "id": "IL10_c",
+      "name": "IL-10 (intracellular)",
+      "symbol": "IL10_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "JAK1",
+      "name": "JAK1",
+      "symbol": "JAK1",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Free kinase; conserved."
+    },
+    {
+      "id": "Tyk2",
+      "name": "Tyk2",
+      "symbol": "Tyk2",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Free kinase; conserved."
+    },
+    {
+      "id": "IL10_R_JAK",
+      "name": "IL-10-receptor-JAK1-Tyk2 complex",
+      "symbol": "IL10/R/JAK1/Tyk2",
+      "kind": "intracellular",
+      "compartment": "cell surface",
+      "note": "Docking station that activates STAT3."
+    },
+    {
+      "id": "STAT3i",
+      "name": "STAT3 (inactive, cytosol)",
+      "symbol": "STAT3_i",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "STAT3a",
+      "name": "STAT3 (active, cytosol)",
+      "symbol": "STAT3_a",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": "Activated homodimer."
+    },
+    {
+      "id": "STAT3n",
+      "name": "STAT3 (active, nucleus)",
+      "symbol": "STAT3_n",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "Transcriptionally active STAT3."
+    },
+    {
+      "id": "STAT3ni",
+      "name": "STAT3 (inactive, nucleus)",
+      "symbol": "STAT3_ni",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": "Deactivated STAT3 before it returns to the cytosol."
+    },
+    {
+      "id": "SOCS1_mRNA",
+      "name": "SOCS1 mRNA",
+      "symbol": "SOCS1_mRNA",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "SOCS3_mRNA",
+      "name": "SOCS3 mRNA",
+      "symbol": "SOCS3_mRNA",
+      "kind": "intracellular",
+      "compartment": "nucleus",
+      "note": ""
+    },
+    {
+      "id": "SOCS1",
+      "name": "SOCS1",
+      "symbol": "SOCS1_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "SOCS3",
+      "name": "SOCS3",
+      "symbol": "SOCS3_cyto",
+      "kind": "intracellular",
+      "compartment": "cytosol",
+      "note": ""
+    },
+    {
+      "id": "M1",
+      "name": "Macrophages M1",
+      "symbol": "M1 activation (agent-based)",
+      "kind": "cell",
+      "compartment": "tissue grid",
+      "note": "Agent-based half only: the M1 activation level (0 to 1) carried by each macrophage; phenotype M1 when it reaches 0.5. The paper equates it with TNF mRNA of the ODE half."
+    },
+    {
+      "id": "M2",
+      "name": "Macrophages M2",
+      "symbol": "M2 activation (agent-based)",
+      "kind": "cell",
+      "compartment": "tissue grid",
+      "note": "Agent-based half only: the M2 activation level (0 to 1) carried by each macrophage; phenotype M2 when it reaches 0.5. The paper equates it with IL-10 mRNA of the ODE half."
+    },
+    {
+      "id": "MAC",
+      "name": "Macrophages (total)",
+      "symbol": "macrophage agents",
+      "kind": "cell",
+      "compartment": "tissue grid",
+      "note": "Agent-based half only: macrophage agents of any phenotype (M0, intermediate, M1, M2). Used here only as the target of recruitment."
+    },
+    {
+      "id": "SOCS_abm",
+      "name": "SOCS (lumped)",
+      "symbol": "SOCS (agent-based)",
+      "kind": "intracellular",
+      "compartment": "macrophage",
+      "note": "Agent-based half only: one SOCS level per macrophage, standing for SOCS1 and SOCS3 together."
+    }
+  ],
+  "edges": [
+    {
+      "source": "TNF_ext",
+      "target": "TNF_R",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: extracellular TNF binds its receptor to form the TNF-receptor complex (reversible).",
+      "term": "k_f3 TNFa_ext TNFaR (binding) and k_r3 TNFa/R (unbinding)",
+      "where": "S1 Text Eqs. 15 and 17, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "TNFR",
+      "target": "TNF_R",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free TNF receptor is taken up into the TNF-receptor complex (reversible).",
+      "term": "k_f3 TNFa_ext TNFaR (binding) and k_r3 TNFa/R (unbinding)",
+      "where": "S1 Text Eqs. 16-17, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IKKn",
+      "target": "IKKa",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: neutral IKK is converted to active IKK.",
+      "term": "k_fi k_in TNFa/R IKK_n: minus in dIKK_n/dt, plus in dIKK_a/dt",
+      "where": "S1 Text Eqs. 1-2, p. 1",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "TNF_R",
+      "target": "IKKa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: receptor-bound TNF drives the activation of IKK.",
+      "term": "k_fi k_in TNFa/R IKK_n in dIKK_a/dt",
+      "where": "S1 Text Eqs. 1-2, p. 1",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10_R",
+      "target": "IKKa",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "ODE half: receptor-bound IL-10 inhibits the activation of IKK by TNF (complete block once the complex reaches its maximum level).",
+      "term": "k_in = max(1 - (IL10/R) / (IL10/R_max), 0) multiplying k_fi TNFa/R IKK_n",
+      "where": "S1 Text k_in definition and Eqs. 1-2, p. 1",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IKKa",
+      "target": "IKKi",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: active IKK is converted to inactive IKK by A20.",
+      "term": "k_k1 IKK_a A20_cyto: minus in dIKK_a/dt, plus in dIKK_i/dt",
+      "where": "S1 Text Eqs. 2-3, p. 1",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "A20",
+      "target": "IKKa",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "ODE half: A20 inactivates active IKK (negative feedback on the pro-inflammatory pathway).",
+      "term": "- k_k1 IKK_a A20_cyto in dIKK_a/dt",
+      "where": "S1 Text Eq. 2, p. 1",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "NFkB_c",
+      "target": "IkBa_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free cytosolic NF-kB is bound into the IkBa-NF-kB complex.",
+      "term": "k_f4 NFkB_cyto IkBa_cyto: plus in d(IkBa/NFkB_cyto)/dt, minus in dNFkB_cyto/dt",
+      "where": "S1 Text Eq. 4, p. 2; Eq. 10, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_c",
+      "target": "IkBa_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free cytosolic IkBa is bound into the IkBa-NF-kB complex.",
+      "term": "k_f4 NFkB_cyto IkBa_cyto: plus in d(IkBa/NFkB_cyto)/dt, minus in dIkBa_cyto/dt",
+      "where": "S1 Text Eqs. 4 and 7, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_c",
+      "target": "NFkB_c",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "ODE half: IkBa sequesters free NF-kB in the cytosol (negative feedback, since NF-kB induces IkBa).",
+      "term": "- k_f4 NFkB_cyto IkBa_cyto in dNFkB_cyto/dt",
+      "where": "S1 Text Eq. 10, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_NFkB_n",
+      "target": "IkBa_NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: the nuclear IkBa-NF-kB complex is exported to the cytosol.",
+      "term": "e_ni IkBa/NFkB_nuclear (times k_v on the cytosolic side)",
+      "where": "S1 Text Eq. 4, p. 2; Eq. 12, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_NFkB_c",
+      "target": "IKK_IkBa_NFkB",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: active IKK binds the cytosolic IkBa-NF-kB complex, forming the three-part complex.",
+      "term": "k_k3 k_in IKK_a IkBa/NFkB_cyto: minus in d(IkBa/NFkB_cyto)/dt, plus in d(IKKa/IkBa/NFkB_cyto)/dt",
+      "where": "S1 Text Eqs. 4-5, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IKKa",
+      "target": "IKK_IkBa_NFkB",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: active IKK is taken up into the IKK-IkBa-NF-kB complex.",
+      "term": "k_k3 k_in IKK_a IkBa/NFkB_cyto: minus in dIKK_a/dt, plus in d(IKKa/IkBa/NFkB_cyto)/dt",
+      "where": "S1 Text Eq. 2, p. 1; Eq. 5, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10_R",
+      "target": "IKK_IkBa_NFkB",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "ODE half: receptor-bound IL-10 also slows the binding of active IKK to the IkBa-NF-kB complex (same factor k_in).",
+      "term": "k_in multiplying k_k3 IKK_a IkBa/NFkB_cyto",
+      "where": "S1 Text Eq. 2, p. 1; Eqs. 4-5, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IKK_IkBa_NFkB",
+      "target": "NFkB_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: the three-part complex breaks down and releases free NF-kB.",
+      "term": "t_i3 IKKa/IkBa/NFkB_cyto: plus in dNFkB_cyto/dt",
+      "where": "S1 Text Eq. 5, p. 2; Eq. 10, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IKK_IkBa_NFkB",
+      "target": "IKKn",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: breakdown of the three-part complex returns IKK to its neutral form.",
+      "term": "t_i3 IKK/IkBa/NFkB_cyto: plus in dIKK_n/dt",
+      "where": "S1 Text Eq. 1, p. 1; Eq. 5, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IKK_IkBa_NFkB",
+      "target": "IkBa_p",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: breakdown of the three-part complex leaves IkBa phosphorylated, after which it is degraded.",
+      "term": "t_i3 IKKa/IkBa/NFkB_cyto: plus in dIkBa_phospho/dt",
+      "where": "S1 Text Eqs. 5 and 9, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "NFkB_c",
+      "target": "NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free NF-kB moves from the cytosol into the nucleus.",
+      "term": "i_ln k_in NFkB_cyto: minus in dNFkB_cyto/dt, plus (divided by k_v) in dNFkB_nuclear/dt",
+      "where": "S1 Text Eqs. 10-11, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10_R",
+      "target": "NFkB_n",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "ODE half: receptor-bound IL-10 also slows the import of NF-kB into the nucleus (same factor k_in).",
+      "term": "k_in multiplying i_ln NFkB_cyto",
+      "where": "S1 Text Eqs. 10-11, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "IkBa_NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: nuclear NF-kB is bound into the nuclear IkBa-NF-kB complex.",
+      "term": "k_f4 NFkB_nuclear IkBa_nuclear: minus in dNFkB_nuclear/dt, plus in d(IkBa/NFkB_nuclear)/dt",
+      "where": "S1 Text Eqs. 11-12, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_n",
+      "target": "IkBa_NFkB_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: nuclear IkBa is bound into the nuclear IkBa-NF-kB complex.",
+      "term": "k_f4 NFkB_nuclear IkBa_nuclear: minus in dIkBa_nuclear/dt, plus in d(IkBa/NFkB_nuclear)/dt",
+      "where": "S1 Text Eq. 8, p. 2; Eq. 12, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_n",
+      "target": "NFkB_n",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "ODE half: IkBa sequesters NF-kB in the nucleus, ending its transcriptional activity (negative feedback).",
+      "term": "- k_f4 NFkB_nuclear IkBa_nuclear in dNFkB_nuclear/dt",
+      "where": "S1 Text Eq. 11, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "IkBa_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: nuclear NF-kB drives transcription of IkBa mRNA (saturating).",
+      "term": "s_m p NFkB_nuclear / (c_tf + NFkB_nuclear) in dIkBa_mrna/dt",
+      "where": "S1 Text Eq. 6, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_mRNA",
+      "target": "IkBa_c",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "ODE half: IkBa mRNA is translated into cytosolic IkBa.",
+      "term": "k_ikbatrans IkBa_mrna in dIkBa_cyto/dt",
+      "where": "S1 Text Eq. 7, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_c",
+      "target": "IkBa_n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free IkBa is imported from the cytosol into the nucleus.",
+      "term": "i_ki IkBa_cyto: minus in dIkBa_cyto/dt, plus (divided by k_v) in dIkBa_nuclear/dt",
+      "where": "S1 Text Eqs. 7-8, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IkBa_n",
+      "target": "IkBa_c",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free IkBa is exported from the nucleus back to the cytosol.",
+      "term": "e_ki IkBa_nuclear: minus in dIkBa_nuclear/dt, plus (times k_v) in dIkBa_cyto/dt",
+      "where": "S1 Text Eqs. 7-8, p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "TNF_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: nuclear NF-kB drives transcription of TNF mRNA (saturating); SOCS3 reduces it.",
+      "term": "s_m p NFkB_nuclear / (c_tf + NFkB_nuclear) times 1 / (1 + (SOCS3_cyto/SOCS3_inf)^2) in dTNFa_mrna/dt",
+      "where": "S1 Text Eq. 13, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "SOCS3",
+      "target": "TNF_mRNA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "ODE half: SOCS3 inhibits NF-kB-driven transcription of TNF mRNA (cross-inhibition from the IL-10 pathway onto the pro-inflammatory pathway).",
+      "term": "factor 1 / (1 + (SOCS3_cyto/SOCS3_inf)^2) in dTNFa_mrna/dt",
+      "where": "S1 Text Eq. 13, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "TNF_mRNA",
+      "target": "TNF_c",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "ODE half: TNF mRNA is translated into intracellular TNF.",
+      "term": "k_tnfatrans TNFa_mrna in dTNFa_cyto/dt",
+      "where": "S1 Text Eq. 14, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "TNF_c",
+      "target": "TNF_ext",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: intracellular TNF is secreted, adding to extracellular TNF (positive feedback through the TNF receptor).",
+      "term": "k_sec TNFa_cyto: minus in dTNFa_cyto/dt, plus (times k_bal) in dTNFa_ext/dt",
+      "where": "S1 Text Eqs. 14-15, p. 3",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "A20_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: nuclear NF-kB drives transcription of A20 mRNA (saturating).",
+      "term": "s_m p NFkB_nuclear / (c_tf + NFkB_nuclear) in dA20_mrna/dt",
+      "where": "S1 Text Eq. 18, p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "A20_mRNA",
+      "target": "A20",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "ODE half: A20 mRNA is translated into A20 protein.",
+      "term": "a_trans A20_mrna in dA20_cyto/dt",
+      "where": "S1 Text Eq. 19, p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10_ext",
+      "target": "IL10_R",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: extracellular IL-10 binds its receptor to form the IL-10-receptor complex (reversible).",
+      "term": "k_ilrb IL10_ext IL10R (binding) and k_ilru IL10/R (unbinding)",
+      "where": "S1 Text Eq. 20, p. 4; Eq. 24, p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10R",
+      "target": "IL10_R",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free IL-10 receptor is taken up into the IL-10-receptor complex (reversible).",
+      "term": "k_ilrb IL10_ext IL10R (binding) and k_ilru IL10/R (unbinding)",
+      "where": "S1 Text Eq. 21, p. 4; Eq. 24, p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "NFkB_n",
+      "target": "IL10_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: nuclear NF-kB drives 40% of the maximal IL-10 transcription rate, so the pro-inflammatory pathway also starts the anti-inflammatory one.",
+      "term": "0.4 k_ilnf p NFkB / (c_tf + NFkB) in dIL10_mRNA/dt",
+      "where": "S1 Text Eq. 22, p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "STAT3n",
+      "target": "IL10_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: nuclear STAT3 drives 60% of the maximal IL-10 transcription rate (positive feedback of the IL-10 pathway on itself).",
+      "term": "0.6 k_ilsn p STAT3_n / (c_tfstat3 + STAT3_n) in dIL10_mRNA/dt",
+      "where": "S1 Text Eq. 22, p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10_mRNA",
+      "target": "IL10_c",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "ODE half: IL-10 mRNA is translated into intracellular IL-10.",
+      "term": "k_ilm IL10_mRNA in dIL10_cyto/dt",
+      "where": "S1 Text Eq. 23, p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10_c",
+      "target": "IL10_ext",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: intracellular IL-10 is secreted, adding to extracellular IL-10.",
+      "term": "k_ilc IL10_cyto: minus in dIL10_cyto/dt, plus (times k_bal) in dIL10_ext/dt",
+      "where": "S1 Text Eqs. 20 and 23, p. 4",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10_R",
+      "target": "IL10_R_JAK",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: the IL-10-receptor complex recruits JAK1 and Tyk2 in one step to form the signalling complex (reversible).",
+      "term": "k_iljb IL10/R JAK1 Tyk2 (recruitment) and k_ilju IL10/R/JAK1/Tyk2 (dissociation)",
+      "where": "S1 Text Eqs. 24 and 27, p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "JAK1",
+      "target": "IL10_R_JAK",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free JAK1 is recruited into the IL-10-receptor-JAK1-Tyk2 complex (reversible).",
+      "term": "k_iljb IL10/R JAK1 Tyk2 (recruitment) and k_ilju IL10/R/JAK1/Tyk2 (dissociation)",
+      "where": "S1 Text Eqs. 25 and 27, p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "Tyk2",
+      "target": "IL10_R_JAK",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: free Tyk2 is recruited into the IL-10-receptor-JAK1-Tyk2 complex (reversible).",
+      "term": "k_iljb IL10/R JAK1 Tyk2 (recruitment) and k_ilju IL10/R/JAK1/Tyk2 (dissociation)",
+      "where": "S1 Text Eqs. 26-27, p. 5",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "STAT3i",
+      "target": "STAT3a",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: inactive STAT3 is activated and dimerises (two inactive molecules give one active dimer).",
+      "term": "k_stat IL10/R/JAK1/Tyk2 STAT3_i^2 times the SOCS factor: minus (times 2) in dSTAT3_i/dt, plus in dSTAT3_a/dt",
+      "where": "S1 Text Eqs. 28-29, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "IL10_R_JAK",
+      "target": "STAT3a",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: the IL-10-receptor-JAK1-Tyk2 complex activates STAT3.",
+      "term": "k_stat IL10/R/JAK1/Tyk2 STAT3_i^2 in dSTAT3_a/dt",
+      "where": "S1 Text Eq. 29, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "SOCS1",
+      "target": "STAT3a",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "ODE half: SOCS1 inhibits the activation of STAT3 (negative feedback on the IL-10 pathway; SOCS1 and SOCS3 act together through their sum).",
+      "term": "factor 1 / (1 + ((SOCS1_cyto + SOCS3_cyto)/SOCS_inf)^2) on the STAT3 activation term",
+      "where": "S1 Text Eqs. 28-29, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "SOCS3",
+      "target": "STAT3a",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "ODE half: SOCS3 inhibits the activation of STAT3 (negative feedback on the IL-10 pathway; SOCS1 and SOCS3 act together through their sum).",
+      "term": "factor 1 / (1 + ((SOCS1_cyto + SOCS3_cyto)/SOCS_inf)^2) on the STAT3 activation term",
+      "where": "S1 Text Eqs. 28-29, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "STAT3a",
+      "target": "STAT3n",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: active STAT3 moves into the nucleus.",
+      "term": "k_sa STAT3_a: minus in dSTAT3_a/dt, plus in dSTAT3_n/dt",
+      "where": "S1 Text Eqs. 29-30, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "STAT3n",
+      "target": "STAT3ni",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: nuclear STAT3 is deactivated (the text attributes this to PIAS3, which is not a variable).",
+      "term": "k_sni STAT3_n: minus in dSTAT3_n/dt, plus in dSTAT3_ni/dt",
+      "where": "S1 Text Eqs. 30-31, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "STAT3ni",
+      "target": "STAT3i",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "ODE half: deactivated nuclear STAT3 returns to the cytosol as inactive STAT3.",
+      "term": "k_snicyto STAT3_ni: minus in dSTAT3_ni/dt, plus in dSTAT3_i/dt",
+      "where": "S1 Text Eqs. 28 and 31, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "STAT3n",
+      "target": "SOCS1_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: nuclear STAT3 drives transcription of SOCS1 mRNA.",
+      "term": "k_s1st STAT3_n in dSOCS1_mRNA/dt",
+      "where": "S1 Text Eq. 32, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "STAT3n",
+      "target": "SOCS3_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ODE half: nuclear STAT3 drives transcription of SOCS3 mRNA.",
+      "term": "k_s3st STAT3_n in dSOCS3_mRNA/dt",
+      "where": "S1 Text Eq. 33, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "SOCS1_mRNA",
+      "target": "SOCS1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "ODE half: SOCS1 mRNA gives rise to SOCS1 protein (in this model the mRNA is used up by the step).",
+      "term": "k_s1 SOCS1_mRNA: minus in dSOCS1_mRNA/dt, plus in dSOCS1_cyto/dt",
+      "where": "S1 Text Eqs. 32 and 34, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "SOCS3_mRNA",
+      "target": "SOCS3",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "ODE half: SOCS3 mRNA gives rise to SOCS3 protein (in this model the mRNA is used up by the step).",
+      "term": "k_s3 SOCS3_mRNA: minus in dSOCS3_mRNA/dt, plus in dSOCS3_cyto/dt",
+      "where": "S1 Text Eqs. 33 and 35, p. 6",
+      "basis": "supplement",
+      "file": "materials/10.1371_journal.pone.0270779_99e6dccdb2/PMC10810539.1/0032_media.pdf"
+    },
+    {
+      "source": "TNF_ext",
+      "target": "M1",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Agent-based half: pro-inflammatory mediators on a macrophage's patch raise its M1 activation (Hill function); SOCS reduces the increase. ODE counterpart: the chain TNF, TNF receptor, IKK, NF-kB, TNF mRNA.",
+      "term": "rule 'PIM increases M1 activation'; M1ActivationRate * PIM^2/(PIM^2 + M1ActHillParameter^2) * 1/(1 + (SOCS/M1SOCSInfinity)^2)",
+      "where": "article p. 10 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m lines 286 and 296-297",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "IL10_ext",
+      "target": "M2",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Agent-based half: anti-inflammatory mediators on a macrophage's patch raise its M2 activation (Hill function); SOCS reduces the increase. ODE counterpart: the chain IL-10, IL-10 receptor, JAK1/Tyk2, STAT3, IL-10 mRNA.",
+      "term": "rule 'AIM increases M2 activation'; M2ActScalar * AIM^4/(AIM^4 + M2ActHillParameter^4) * 1/(1 + (SOCS/M2SOCSInfinity)^2)",
+      "where": "article p. 10 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m lines 303-304",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "IL10_ext",
+      "target": "M1",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Agent-based half: anti-inflammatory mediators lower a macrophage's M1 activation (Hill function). ODE counterpart: receptor-bound IL-10 reducing IKK activation and NF-kB import through k_in.",
+      "term": "rule 'AIM decreases M1 activation'; M1 - M1DecreaseViaAIM * AIM^2/(AIM^2 + M1DecreaseViaAIMHill^2)",
+      "where": "article p. 10 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m line 300",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "SOCS_abm",
+      "target": "M1",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Agent-based half: SOCS reduces the rise of M1 activation caused by pro-inflammatory mediators. ODE counterpart: SOCS3 inhibiting TNF mRNA transcription.",
+      "term": "rule 'SOCS inhibits M1 and M2 activation'; multiplier 1/(1 + (SOCS/M1SOCSInfinity)^2)",
+      "where": "article p. 10 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m lines 296-297",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "SOCS_abm",
+      "target": "M2",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Agent-based half: SOCS reduces the rise of M2 activation caused by anti-inflammatory mediators. ODE counterpart: SOCS1 and SOCS3 inhibiting STAT3 activation.",
+      "term": "rule 'SOCS inhibits M1 and M2 activation'; multiplier 1/(1 + (SOCS/M2SOCSInfinity)^2)",
+      "where": "article p. 10 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m lines 303-304",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "M1",
+      "target": "TNF_ext",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Agent-based half: macrophages produce pro-inflammatory mediators in proportion to their M1 activation; anti-inflammatory mediators reduce this. ODE counterpart: TNF mRNA, intracellular TNF, secretion.",
+      "term": "PIM += ImmuneProInflammatoryRate * noise * M1act * 1/(1 + AIM/M1AIMInfinity)",
+      "where": "article pp. 11-12 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m lines 170-171",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "IL10_ext",
+      "target": "TNF_ext",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Agent-based half: anti-inflammatory mediators inhibit the production of pro-inflammatory mediators by M1-activated macrophages. No single ODE term matches this; in the ODE half IL-10 acts upstream through k_in and SOCS3.",
+      "term": "rule 'AIM inhibits M1 production of PIM'; multiplier 1/(1 + AIM/M1AIMInfinity)",
+      "where": "article pp. 11-12 and Fig 3 p. 11; code 0039_media.m lines 170-171",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "M1",
+      "target": "IL10_ext",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Agent-based half: macrophages also produce anti-inflammatory mediators in proportion to their M1 activation. ODE counterpart: NF-kB driving 40% of IL-10 transcription.",
+      "term": "AIM += ImmuneM1AntiInflammatoryRate * noise * M1act",
+      "where": "article pp. 11-12; Table 2 p. 15; code 0039_media.m lines 173-174",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "M2",
+      "target": "IL10_ext",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Agent-based half: macrophages produce anti-inflammatory mediators in proportion to their M2 activation; SOCS reduces this. ODE counterpart: STAT3 driving 60% of IL-10 transcription, then translation and secretion.",
+      "term": "AIM += ImmuneAntiInflammatoryRate * noise * M2act * 1/(1 + (SOCS/AIMSOCSInfinity)^3)",
+      "where": "article pp. 11-12 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m lines 176-177",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "SOCS_abm",
+      "target": "IL10_ext",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Agent-based half: SOCS inhibits the production of anti-inflammatory mediators by M2-activated macrophages. In the ODE half SOCS reaches IL-10 only indirectly, by blocking STAT3 activation.",
+      "term": "rule 'SOCS inhibit M2 production of AIM'; multiplier 1/(1 + (SOCS/AIMSOCSInfinity)^3)",
+      "where": "article pp. 11-12 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m lines 176-177",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "M2",
+      "target": "SOCS_abm",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Agent-based half: SOCS is produced according to a macrophage's M2 activation. ODE counterpart: nuclear STAT3 transcribing SOCS1 and SOCS3.",
+      "term": "rule 'M2 activation produces SOCS'; SOCS += SOCSProductionRate * noise * M2act^2/(M2act + AIMSOCSHill^2)",
+      "where": "article p. 12 and Fig 3 p. 11; code 0039_media.m lines 179-180",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "TNF_ext",
+      "target": "MAC",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Agent-based half only: pro-inflammatory mediators raise the probability that a new macrophage is placed on a patch; the newcomer's M1 and M2 activation are set by the mediators on that patch. The ODE half has no recruitment by mediators.",
+      "term": "probability = (PIM + AIMRecruitScale * AIM)^2 / ((PIM + AIMRecruitScale * AIM)^2 + RecruitmentMMTerm^2)",
+      "where": "article pp. 10-11 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m line 131",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    },
+    {
+      "source": "IL10_ext",
+      "target": "MAC",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Agent-based half only: anti-inflammatory mediators also recruit new macrophages, with one tenth of the weight of pro-inflammatory mediators. The ODE half has no recruitment by mediators.",
+      "term": "probability = (PIM + AIMRecruitScale * AIM)^2 / ((PIM + AIMRecruitScale * AIM)^2 + RecruitmentMMTerm^2), AIMRecruitScale = 0.1",
+      "where": "article pp. 10-11 and Fig 3 p. 11; Table 2 p. 15; code 0039_media.m line 131",
+      "basis": "paper rule or table",
+      "file": "materials/article_pdfs/10.1371_journal.pone.0270779_99e6dccdb2.pdf"
+    }
+  ],
+  "flags": [
+    "The 35 ODE equations are only in the supplement (S1 Text, 0032_media.pdf); the article itself prints 13 of them (the terms new relative to Maiti et al. 2014) with different equation numbers. All 'where' entries for the ODE half use the S1 Text numbering.",
+    "The factor k_in (inhibition by receptor-bound IL-10) multiplies three terms in the equations and in the code: IKK activation, binding of active IKK to the IkBa-NF-kB complex, and NF-kB import into the nucleus. The text describes only the first. All three are listed as edges.",
+    "S1 Text Eq. 22 writes the NF-kB term of IL-10 transcription without a compartment subscript; the code (0042_media.m line 178) and the model card use nuclear NF-kB, which is what the edge uses.",
+    "Agent-based rules were taken from the article's rule description, Fig 3 and Table 2 and confirmed in 0039_media.m. That file is the single-macrophage rule class (MyRules_singlemac) but contains the recruitment rule behind a toggle; no separate multi-macrophage rule file is in the collection.",
+    "Possible code slip, not used for any edge: for newly recruited macrophages the code sets M1 activation to PIM/(PIM + PIMActivationScale) .* (1/1 + (AIM/AIMInfinity)) (0039_media.m line 139). As written this multiplies by (1 + AIM/AIMInfinity), so AIM raises the newcomer's M1 activation, whereas Table 2 describes AIMInfinity as regulating AIM inhibition of M1 activation in newly recruited cells.",
+    "Table 2 describes SOCSProductionRate as the 'rate at which AIM produce SOCS', while the article text, Fig 3 and the code make SOCS production depend on M2 activation. The edge follows the text, figure and code (M2 activation produces SOCS).",
+    "Table 2 describes M1AIMInfinity as acting on 'M1 activation of local cells by PIM', while the text, Fig 3 and the code use it for AIM inhibiting PIM production by M1-activated macrophages. The edge follows the text, figure and code.",
+    "The agent-based nodes 'Macrophages M1' and 'Macrophages M2' are activation levels of the same macrophage agents, not separate cell populations; a merge with M1/M2 cell populations from other papers should keep that in mind.",
+    "SOCS mRNA-to-protein steps are labelled translation in S1 Text but the mRNA is consumed by the step (Table 1 calls k_s1 and k_s3 the rate at which the mRNA moves into the cytosol); relation 'produces' was used.",
+    "The article (p. 10) says ten macrophages were modelled but that results are presented 'for 30 macrophages'; this looks like a slip for 30 simulation runs and does not affect the network."
+  ]
+}

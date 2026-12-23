@@ -1,0 +1,745 @@
+{
+  "doi": "10.3389/fendo.2022.960351",
+  "short": "Li 2022",
+  "title": "Light-induced synchronization of the SCN coupled oscillators and implications for entraining the HPA axis",
+  "area": "hpa_circadian",
+  "model": {
+    "name": "Network of coupled SCN core and shell oscillators entraining the HPA axis",
+    "formalism": "ODE: 8 equations per SCN neuron (N core cells and 3N shell cells with sampled parameters, e.g. 200 + 600) coupled through averaged VIP and AVP over a distance- or probability-based network, plus 7 HPA-axis equations",
+    "host": "rodent (nocturnal; the glucocorticoid is corticosterone)",
+    "scope": "How light, VIP coupling within the core and from core to shell, AVP coupling within the shell, and photoperiod-dependent core-to-shell wiring synchronise SCN neurons and shape the corticosterone rhythm."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf",
+      "what": "pp. 3-7: model structure, Eqs. 1-25 (single-cell and HPA equations, p. 5), Eqs. 26-34 (network coupling, pp. 6-7), Figure 1"
+    },
+    {
+      "file": "materials/10.3389_fendo.2022.960351_a06b675631/PMC9648564.1/0001_text.txt",
+      "what": "lines 73-191 (same text and equations, used to locate them)"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/li-2022-scn-network-hpa/model.ant",
+      "what": "whole file (third-party reconstruction, small example network of 2 core and 6 shell cells); used only to confirm the connections"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/li-2022-scn-network-hpa/card.yaml",
+      "what": "provenance and validation notes"
+    }
+  ],
+  "coverage": "complete",
+  "coverage_note": "All interaction terms of Eqs. 2-25 and the coupling rules of Eqs. 26-34 are listed; the replicated neurons are lumped into one core and one shell cell type. Left out: degradation terms, constant synthesis terms, the synchronisation index (Eqs. 35-37, an observer). Supplementary Table 1 (parameter values) was not needed for the connections and was not read.",
+  "nodes": [
+    {
+      "id": "Light",
+      "name": "Light",
+      "symbol": "light",
+      "kind": "signal",
+      "compartment": "",
+      "note": "Step input: on for the photoperiod (8-16 h), off for the rest of the 24 h day."
+    },
+    {
+      "id": "Photoperiod",
+      "name": "Photoperiod (day length)",
+      "symbol": "Photoperiod",
+      "kind": "signal",
+      "compartment": "",
+      "note": "Hours of light per day; besides setting the light input it sets how many core-to-shell links exist."
+    },
+    {
+      "id": "SCN_core",
+      "name": "SCN neurons",
+      "symbol": "core cell i (N cells)",
+      "kind": "cell",
+      "compartment": "SCN core",
+      "note": "Population of N heterogeneous, light-sensitive, VIP-releasing oscillator cells (about a quarter of the SCN); lumped into one node."
+    },
+    {
+      "id": "SCN_shell",
+      "name": "SCN neurons",
+      "symbol": "shell cell i (3N cells)",
+      "kind": "cell",
+      "compartment": "SCN shell",
+      "note": "Population of 3N heterogeneous, AVP-releasing oscillator cells that do not sense light; lumped into one node."
+    },
+    {
+      "id": "c_PerCry_mRNA",
+      "name": "Per/Cry mRNA",
+      "symbol": "Per/Cry mRNA(core)",
+      "kind": "intracellular",
+      "compartment": "SCN core",
+      "note": "Lumped Period/Cryptochrome transcript of the molecular clock."
+    },
+    {
+      "id": "c_PERCRY",
+      "name": "PER/CRY protein",
+      "symbol": "PER/CRY(core)",
+      "kind": "intracellular",
+      "compartment": "SCN core",
+      "note": "Cytosolic PER/CRY protein complex."
+    },
+    {
+      "id": "c_PERCRY_nuc",
+      "name": "PER/CRY protein (nuclear)",
+      "symbol": "nucPER/CRY(core)",
+      "kind": "intracellular",
+      "compartment": "SCN core",
+      "note": ""
+    },
+    {
+      "id": "c_Bmal1_mRNA",
+      "name": "Bmal1 mRNA",
+      "symbol": "Bmal1 mRNA(core)",
+      "kind": "intracellular",
+      "compartment": "SCN core",
+      "note": ""
+    },
+    {
+      "id": "c_BMAL1",
+      "name": "BMAL1 protein",
+      "symbol": "BMAL1(core)",
+      "kind": "intracellular",
+      "compartment": "SCN core",
+      "note": "Cytosolic BMAL1 protein."
+    },
+    {
+      "id": "c_BMAL1_nuc",
+      "name": "BMAL1 protein (nuclear)",
+      "symbol": "nucBMAL1(core)",
+      "kind": "intracellular",
+      "compartment": "SCN core",
+      "note": ""
+    },
+    {
+      "id": "c_CLOCKBMAL1",
+      "name": "BMAL1/CLOCK",
+      "symbol": "CLOCK/BMAL1(core)",
+      "kind": "intracellular",
+      "compartment": "SCN core",
+      "note": "Transcriptionally active nuclear CLOCK/BMAL1 complex."
+    },
+    {
+      "id": "VIP",
+      "name": "VIP",
+      "symbol": "VIP_i,secreted; VIP_i,intra; VIP_i,inter",
+      "kind": "mediator",
+      "compartment": "SCN core",
+      "note": "Secreted by each core neuron; a neuron senses the average over the neurons linked to it."
+    },
+    {
+      "id": "s_PerCry_mRNA",
+      "name": "Per/Cry mRNA",
+      "symbol": "Per/Cry mRNA(shell)",
+      "kind": "intracellular",
+      "compartment": "SCN shell",
+      "note": "Lumped Period/Cryptochrome transcript of the molecular clock."
+    },
+    {
+      "id": "s_PERCRY",
+      "name": "PER/CRY protein",
+      "symbol": "PER/CRY(shell)",
+      "kind": "intracellular",
+      "compartment": "SCN shell",
+      "note": "Cytosolic PER/CRY protein complex."
+    },
+    {
+      "id": "s_PERCRY_nuc",
+      "name": "PER/CRY protein (nuclear)",
+      "symbol": "nucPER/CRY(shell)",
+      "kind": "intracellular",
+      "compartment": "SCN shell",
+      "note": ""
+    },
+    {
+      "id": "s_Bmal1_mRNA",
+      "name": "Bmal1 mRNA",
+      "symbol": "Bmal1 mRNA(shell)",
+      "kind": "intracellular",
+      "compartment": "SCN shell",
+      "note": ""
+    },
+    {
+      "id": "s_BMAL1",
+      "name": "BMAL1 protein",
+      "symbol": "BMAL1(shell)",
+      "kind": "intracellular",
+      "compartment": "SCN shell",
+      "note": "Cytosolic BMAL1 protein."
+    },
+    {
+      "id": "s_BMAL1_nuc",
+      "name": "BMAL1 protein (nuclear)",
+      "symbol": "nucBMAL1(shell)",
+      "kind": "intracellular",
+      "compartment": "SCN shell",
+      "note": ""
+    },
+    {
+      "id": "s_CLOCKBMAL1",
+      "name": "BMAL1/CLOCK",
+      "symbol": "CLOCK/BMAL1(shell)",
+      "kind": "intracellular",
+      "compartment": "SCN shell",
+      "note": "Transcriptionally active nuclear CLOCK/BMAL1 complex."
+    },
+    {
+      "id": "AVP",
+      "name": "AVP",
+      "symbol": "AVP_i,secreted; AVP_i,intra; AVP(ensemble)",
+      "kind": "mediator",
+      "compartment": "SCN shell",
+      "note": "Secreted by each shell neuron; the average over all shell neurons is the SCN output to the HPA axis."
+    },
+    {
+      "id": "CRH",
+      "name": "CRH",
+      "symbol": "CRH",
+      "kind": "hormone",
+      "compartment": "hypothalamus",
+      "note": "Corticotropin-releasing hormone, output of the paraventricular nucleus."
+    },
+    {
+      "id": "ACTH",
+      "name": "ACTH",
+      "symbol": "ACTH",
+      "kind": "hormone",
+      "compartment": "pituitary",
+      "note": ""
+    },
+    {
+      "id": "CORT",
+      "name": "Corticosterone",
+      "symbol": "CORT",
+      "kind": "hormone",
+      "compartment": "adrenal",
+      "note": "Glucocorticoid of the rodent (nocturnal) host; circulating level."
+    },
+    {
+      "id": "GR_mRNA",
+      "name": "Glucocorticoid receptor mRNA",
+      "symbol": "GRmRNA",
+      "kind": "intracellular",
+      "compartment": "hypothalamus/pituitary",
+      "note": "Receptor of the HPA-axis feedback sites (hypothalamus and pituitary), one lumped pool."
+    },
+    {
+      "id": "GR",
+      "name": "Glucocorticoid receptor (cytosolic)",
+      "symbol": "GR",
+      "kind": "intracellular",
+      "compartment": "hypothalamus/pituitary",
+      "note": "Free cytosolic receptor."
+    },
+    {
+      "id": "DR",
+      "name": "Glucocorticoid-receptor complex (cytosolic)",
+      "symbol": "DR",
+      "kind": "intracellular",
+      "compartment": "hypothalamus/pituitary",
+      "note": ""
+    },
+    {
+      "id": "DRN",
+      "name": "Glucocorticoid-receptor complex (nuclear)",
+      "symbol": "DR(N)",
+      "kind": "intracellular",
+      "compartment": "hypothalamus/pituitary",
+      "note": ""
+    }
+  ],
+  "edges": [
+    {
+      "source": "SCN_core",
+      "target": "SCN_core",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Core neurons are coupled to one another: each core neuron senses the average VIP secreted by the core neurons within a threshold distance, and this VIP raises its Per/Cry transcription. Population-level restatement of the neuropeptide coupling terms; the molecular edges onto Per/Cry mRNA carry the same coupling.",
+      "term": "VIP_i,intra = Σ_j A_ij·VIP_j,secreted / Σ_j A_ij, with A_ij = 1 when the distance between cells i and j is below d(core)",
+      "where": "Eqs. 26 and 27, p. 6 (used in Eq. 2, p. 5)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "SCN_shell",
+      "target": "SCN_shell",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Shell neurons are coupled to one another: each shell neuron senses the average AVP secreted by the shell neurons within a threshold distance, and this AVP raises its Per/Cry transcription. Population-level restatement of the neuropeptide coupling terms; the molecular edges onto Per/Cry mRNA carry the same coupling.",
+      "term": "AVP_i,intra = Σ_j A_ij·AVP_j,secreted / Σ_j A_ij, with A_ij = 1 when the distance between cells i and j is below d(shell)",
+      "where": "Eqs. 28 and 29, p. 6 (used in Eq. 10, p. 5)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "SCN_core",
+      "target": "SCN_shell",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Core neurons entrain shell neurons, one way only: a shell neuron senses the average VIP of the core neurons linked to it. Links are set by distance (distance-dependent variant) or drawn at random with a fixed probability (probability-dependent variant). Population-level restatement of the neuropeptide coupling terms; the molecular edges onto Per/Cry mRNA carry the same coupling.",
+      "term": "VIP_i,inter = Σ_j A_ij·VIP_j,secreted / Σ_j A_ij over core cells j; A_ij from Eq. 31 (distance below D_PT) or Eq. 33 (probability P_PT)",
+      "where": "Eqs. 30, 31 and 33, p. 6 (used in Eq. 10, p. 5)",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "Photoperiod",
+      "target": "SCN_shell",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "A longer photoperiod removes core-to-shell links: the distance threshold (distance-dependent variant) or the link probability (probability-dependent variant) falls as day length grows, so shell neurons receive less VIP input from the core and synchronise less.",
+      "term": "D_PT = D_max·S_distance/(Photoperiod − K_distance); P_PT = (PP_max/Photoperiod)^n_probability·P_min",
+      "where": "Eq. 32, p. 6 and Eq. 34, p. 7",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "Light",
+      "target": "c_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Light induces Per/Cry transcription in every SCN core neuron, independently of BMAL1/CLOCK, with saturation.",
+      "term": "vl·light/(light + Kl) in dPer/Cry mRNA(core)_i/dt",
+      "where": "Eq. 2, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "VIP",
+      "target": "c_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "VIP sensed from neighbouring core neurons adds to the BMAL1/CLOCK activator of Per/Cry transcription in a core neuron (coupling within the core).",
+      "term": "v1bm·(CLOCK/BMAL1(core)_i + vc1·VIP_i,intra^cm)/(k1bm·(1 + (nucPER/CRY(core)_i/k1im)^pm + CLOCK/BMAL1(core)_i + vc1·VIP_i,intra^cm)) in dPer/Cry mRNA(core)_i/dt",
+      "where": "Eq. 2, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_CLOCKBMAL1",
+      "target": "c_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The active BMAL1/CLOCK complex drives transcription of Per/Cry in each SCN core neuron.",
+      "term": "v1bm·(CLOCK/BMAL1(core)_i + vc1·VIP_i,intra^cm)/(k1bm·(1 + (nucPER/CRY(core)_i/k1im)^pm + CLOCK/BMAL1(core)_i + vc1·VIP_i,intra^cm)) in dPer/Cry mRNA(core)_i/dt",
+      "where": "Eq. 2, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_PERCRY_nuc",
+      "target": "c_PerCry_mRNA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Nuclear PER/CRY protein represses BMAL1/CLOCK-driven transcription of Per/Cry in each SCN core neuron (the negative feedback loop of the clock).",
+      "term": "(nucPER/CRY(core)/k1im)^pm in the denominator of the Per/Cry transcription term of dPer/Cry mRNA(core)/dt",
+      "where": "Eq. 2, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_PerCry_mRNA",
+      "target": "c_PERCRY",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Per/Cry mRNA is translated into the cytosolic PER/CRY protein complex in each SCN core neuron.",
+      "term": "k2bm·Per/Cry mRNA(core)^qm in dPER/CRY(core)/dt",
+      "where": "Eq. 3, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_PERCRY",
+      "target": "c_PERCRY_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cytosolic PER/CRY protein moves into the nucleus in each SCN core neuron.",
+      "term": "k2tm·PER/CRY(core) (loss in dPER/CRY(core)/dt, gain in dnucPER/CRY(core)/dt)",
+      "where": "Eqs. 3 and 4, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_PERCRY_nuc",
+      "target": "c_PERCRY",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear PER/CRY protein is exported back to the cytosol in each SCN core neuron.",
+      "term": "k3tm·nucPER/CRY(core) (loss in dnucPER/CRY(core)/dt, gain in dPER/CRY(core)/dt)",
+      "where": "Eqs. 3 and 4, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_PERCRY_nuc",
+      "target": "c_Bmal1_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Nuclear PER/CRY protein raises transcription of Bmal1 in each SCN core neuron (the positive feedback loop of the clock).",
+      "term": "v4bm·nucPER/CRY(core)^rm/(k4bm + nucPER/CRY(core)^rm) in dBmal1 mRNA(core)/dt",
+      "where": "Eq. 5, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_Bmal1_mRNA",
+      "target": "c_BMAL1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Bmal1 mRNA is translated into cytosolic BMAL1 protein in each SCN core neuron.",
+      "term": "k5bm·Bmal1 mRNA(core) in dBMAL1(core)/dt",
+      "where": "Eq. 6, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_BMAL1",
+      "target": "c_BMAL1_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cytosolic BMAL1 protein moves into the nucleus in each SCN core neuron.",
+      "term": "k5tm·BMAL1(core) (loss in dBMAL1(core)/dt, gain in dnucBMAL1(core)/dt)",
+      "where": "Eqs. 6 and 7, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_BMAL1_nuc",
+      "target": "c_BMAL1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear BMAL1 protein is exported back to the cytosol in each SCN core neuron.",
+      "term": "k6tm·nucBMAL1(core) (loss in dnucBMAL1(core)/dt, gain in dBMAL1(core)/dt)",
+      "where": "Eqs. 6 and 7, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_BMAL1_nuc",
+      "target": "c_CLOCKBMAL1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear BMAL1 is converted into the transcriptionally active BMAL1/CLOCK complex in each SCN core neuron.",
+      "term": "k6pm·nucBMAL1(core) (loss in dnucBMAL1(core)/dt, gain in dCLOCK/BMAL1(core)/dt)",
+      "where": "Eqs. 7 and 8, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_CLOCKBMAL1",
+      "target": "c_BMAL1_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The active BMAL1/CLOCK complex is deactivated back to nuclear BMAL1 in each SCN core neuron.",
+      "term": "k7pm·CLOCK/BMAL1(core) (loss in dCLOCK/BMAL1(core)/dt, gain in dnucBMAL1(core)/dt)",
+      "where": "Eqs. 7 and 8, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "c_PERCRY",
+      "target": "VIP",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "PER/CRY of a core neuron drives its secretion of VIP (the text says cytosolic PER/CRY protein; see the flag on how Eq. 9 is printed).",
+      "term": "kvs1·PER/CRY mRNA(core)_i in dVIP_i,secreted/dt (as printed)",
+      "where": "Eq. 9, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "AVP",
+      "target": "s_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "AVP sensed from neighbouring shell neurons adds to the BMAL1/CLOCK activator of Per/Cry transcription in a shell neuron (coupling within the shell).",
+      "term": "v1be·(CLOCK/BMAL1(shell)_i + vc2·AVP_i,intra^ce)/(k1be·(1 + (nucPER/CRY(shell)_i/k1ie)^pe + CLOCK/BMAL1(shell)_i + vc2·AVP_i,intra^ce)) in dPer/Cry mRNA(shell)_i/dt",
+      "where": "Eq. 10, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "VIP",
+      "target": "s_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "VIP sensed from linked core neurons induces Per/Cry transcription in a shell neuron, as a separate additive term (coupling from core to shell).",
+      "term": "kc·VIP_i,inter in dPer/Cry mRNA(shell)_i/dt",
+      "where": "Eq. 10, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_CLOCKBMAL1",
+      "target": "s_PerCry_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The active BMAL1/CLOCK complex drives transcription of Per/Cry in each SCN shell neuron.",
+      "term": "v1be·(CLOCK/BMAL1(shell)_i + vc2·AVP_i,intra^ce)/(k1be·(1 + (nucPER/CRY(shell)_i/k1ie)^pe + CLOCK/BMAL1(shell)_i + vc2·AVP_i,intra^ce)) in dPer/Cry mRNA(shell)_i/dt",
+      "where": "Eq. 10, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_PERCRY_nuc",
+      "target": "s_PerCry_mRNA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Nuclear PER/CRY protein represses BMAL1/CLOCK-driven transcription of Per/Cry in each SCN shell neuron (the negative feedback loop of the clock).",
+      "term": "(nucPER/CRY(shell)/k1ie)^pe in the denominator of the Per/Cry transcription term of dPer/Cry mRNA(shell)/dt",
+      "where": "Eq. 10, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_PerCry_mRNA",
+      "target": "s_PERCRY",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Per/Cry mRNA is translated into the cytosolic PER/CRY protein complex in each SCN shell neuron.",
+      "term": "k2be·Per/Cry mRNA(shell)^qe in dPER/CRY(shell)/dt",
+      "where": "Eq. 11, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_PERCRY",
+      "target": "s_PERCRY_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cytosolic PER/CRY protein moves into the nucleus in each SCN shell neuron.",
+      "term": "k2te·PER/CRY(shell) (loss in dPER/CRY(shell)/dt, gain in dnucPER/CRY(shell)/dt)",
+      "where": "Eqs. 11 and 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_PERCRY_nuc",
+      "target": "s_PERCRY",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear PER/CRY protein is exported back to the cytosol in each SCN shell neuron.",
+      "term": "k3te·nucPER/CRY(shell) (loss in dnucPER/CRY(shell)/dt, gain in dPER/CRY(shell)/dt)",
+      "where": "Eqs. 11 and 12, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_PERCRY_nuc",
+      "target": "s_Bmal1_mRNA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Nuclear PER/CRY protein raises transcription of Bmal1 in each SCN shell neuron (the positive feedback loop of the clock).",
+      "term": "v4be·nucPER/CRY(shell)^re/(k4be + nucPER/CRY(shell)^re) in dBmal1 mRNA(shell)/dt",
+      "where": "Eq. 13, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_Bmal1_mRNA",
+      "target": "s_BMAL1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Bmal1 mRNA is translated into cytosolic BMAL1 protein in each SCN shell neuron.",
+      "term": "k5be·Bmal1 mRNA(shell) in dBMAL1(shell)/dt",
+      "where": "Eq. 14, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_BMAL1",
+      "target": "s_BMAL1_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Cytosolic BMAL1 protein moves into the nucleus in each SCN shell neuron.",
+      "term": "k5te·BMAL1(shell) (loss in dBMAL1(shell)/dt, gain in dnucBMAL1(shell)/dt)",
+      "where": "Eqs. 14 and 15, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_BMAL1_nuc",
+      "target": "s_BMAL1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear BMAL1 protein is exported back to the cytosol in each SCN shell neuron.",
+      "term": "k6te·nucBMAL1(shell) (loss in dnucBMAL1(shell)/dt, gain in dBMAL1(shell)/dt)",
+      "where": "Eqs. 14 and 15, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_BMAL1_nuc",
+      "target": "s_CLOCKBMAL1",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Nuclear BMAL1 is converted into the transcriptionally active BMAL1/CLOCK complex in each SCN shell neuron.",
+      "term": "k6pe·nucBMAL1(shell) (loss in dnucBMAL1(shell)/dt, gain in dCLOCK/BMAL1(shell)/dt)",
+      "where": "Eqs. 15 and 16, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_CLOCKBMAL1",
+      "target": "s_BMAL1_nuc",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The active BMAL1/CLOCK complex is deactivated back to nuclear BMAL1 in each SCN shell neuron.",
+      "term": "k7pe·CLOCK/BMAL1(shell) (loss in dCLOCK/BMAL1(shell)/dt, gain in dnucBMAL1(shell)/dt)",
+      "where": "Eqs. 15 and 16, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "s_PERCRY",
+      "target": "AVP",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Cytosolic PER/CRY protein of a shell neuron drives its secretion of AVP.",
+      "term": "kvs2·PER/CRY(shell)_i in dAVP_i,secreted/dt",
+      "where": "Eq. 17, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "AVP",
+      "target": "CRH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The average AVP of all shell neurons speeds up removal of CRH, which lowers CRH and passes the SCN rhythm on to the HPA axis.",
+      "term": "−Vd1·CRH/(Kd1 + CRH)·(1 + vcoe·(1 + AVP(ensemble))) in dCRH/dt, with AVP(ensemble) the mean of AVP_i,secreted over the 3N shell cells (Eq. 18)",
+      "where": "Eqs. 18 and 19, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "DRN",
+      "target": "CRH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers CRH production (glucocorticoid negative feedback on the hypothalamus).",
+      "term": "kp1·Kp1/(Kp1 + DR(N)) in dCRH/dt",
+      "where": "Eq. 19, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "CRH",
+      "target": "ACTH",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "CRH drives ACTH production by the pituitary.",
+      "term": "kp2·Kp2·CRH/(Kp2 + DR(N)) in dACTH/dt",
+      "where": "Eq. 20, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "DRN",
+      "target": "ACTH",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers CRH-driven ACTH production (glucocorticoid negative feedback on the pituitary).",
+      "term": "kp2·Kp2·CRH/(Kp2 + DR(N)) in dACTH/dt",
+      "where": "Eq. 20, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "ACTH",
+      "target": "CORT",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "ACTH drives corticosterone production by the adrenal.",
+      "term": "kp3·ACTH/(Kp3 + ACTH) in dCORT/dt",
+      "where": "Eq. 21, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "DRN",
+      "target": "GR_mRNA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The nuclear glucocorticoid-receptor complex lowers transcription of the glucocorticoid receptor gene (receptor down-regulation).",
+      "term": "ksyn,GRm·(1 − DR(N)/(IC50,GRm + DR(N))) in dGRmRNA/dt",
+      "where": "Eq. 22, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "GR_mRNA",
+      "target": "GR",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Glucocorticoid receptor mRNA is translated into free cytosolic receptor.",
+      "term": "ksyn,GR·GRmRNA in dGR/dt",
+      "where": "Eq. 23, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "CORT",
+      "target": "GR",
+      "relation": "binds",
+      "sign": "-",
+      "detail": "Corticosterone binds the free cytosolic receptor, which uses up free receptor.",
+      "term": "−kon·CORT·GR in dGR/dt",
+      "where": "Eq. 23, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "GR",
+      "target": "DR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Free receptor that has bound corticosterone becomes the cytosolic glucocorticoid-receptor complex.",
+      "term": "kon·CORT·GR (loss in dGR/dt, gain in dDR/dt)",
+      "where": "Eqs. 23 and 24, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "CORT",
+      "target": "DR",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Corticosterone drives formation of the cytosolic glucocorticoid-receptor complex; the hormone itself is not used up in the model.",
+      "term": "kon·CORT·GR in dDR/dt",
+      "where": "Eq. 24, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "DR",
+      "target": "DRN",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "The cytosolic glucocorticoid-receptor complex moves into the nucleus.",
+      "term": "kT·DR (loss in dDR/dt, gain in dDR(N)/dt)",
+      "where": "Eqs. 24 and 25, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    },
+    {
+      "source": "DRN",
+      "target": "GR",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "A fraction of the nuclear complex is recycled to free cytosolic receptor.",
+      "term": "rf·kre·DR(N) (loss in dDR(N)/dt, gain in dGR/dt)",
+      "where": "Eqs. 23 and 25, p. 5",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.3389_fendo.2022.960351_a06b675631.pdf"
+    }
+  ],
+  "flags": [
+    "Eq. 9 is printed as kvs1·PER/CRY mRNA(core), i.e. VIP driven by the mRNA, while the text (p. 3) says VIP release is activated by cytosolic PER/CRY protein, as in Eq. 17 for AVP and in Li 2021 Eq. 9. The edge is drawn from PER/CRY protein; the model card (model.ant) also uses the protein. The card's validation notes say Fig. 9 looks as if the mRNA had been used. Needs a human decision.",
+    "The cell-level edges (SCN neurons to SCN neurons, and Photoperiod to shell neurons) restate at population level the molecular coupling edges VIP -> Per/Cry mRNA and AVP -> Per/Cry mRNA; drop one set if double counting matters.",
+    "Two network variants: core-to-shell links are distance-dependent (Eqs. 31-32) or probability-dependent (Eqs. 33-34). Both give the same signed connections; only the wiring rule differs. Coupling within the core and within the shell is distance-dependent in both.",
+    "The AVP term of Eq. 19 is printed as (1 + vcoe·(1 + AVP(ensemble))), linear in AVP; Li 2021 used a saturating Hill form and the model card uses (1 + 8·mean AVP). Same sign in all three: AVP speeds up CRH removal. The text (p. 4) calls this \"down-regulation on the CRH secretion\", but the term multiplies CRH degradation.",
+    "Eq. 21 makes corticosterone production saturating in ACTH, kp3·ACTH/(Kp3 + ACTH); the model card keeps the linear kp3·ACTH of Li 2021. Same connection.",
+    "The caption of Figure 1 says the HPA axis is entrained by AVP \"from the SCN core\"; the equations and the text have AVP secreted by the shell. The shell is used here.",
+    "In the printed Per/Cry transcription terms (Eqs. 2 and 10) k1b multiplies the whole bracket (1 + inhibition + activators); the model card multiplies only (1 + inhibition). The \"term\" fields follow the paper. Same connections."
+  ]
+}

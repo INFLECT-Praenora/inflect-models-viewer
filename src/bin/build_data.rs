@@ -12,14 +12,21 @@
 //! - `--lookup`: for a model that names its paper only by a PubMed id or DOI,
 //!   ask PubMed or Crossref for the title, authors and journal.
 //!
-//! `--store`, `--db` or both. The output is `index.json`, and the models and
-//! figures in `files/`.
+//! - `--network`: a folder of networks, such as `networks`: its
+//!   `connections` folder holds one connection file per paper, joined to the
+//!   validated models by DOI and drawn in the Network tab. `--network-url` is where
+//!   its `connections` folder can be read on the web, for a link to each
+//!   file.
+//!
+//! `--store`, `--db` or both. The output is `index.json`, and the models,
+//! figures and networks in `files/`.
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use inflect_models_viewer::cache::*;
 use inflect_models_viewer::metadata::{describe, read_source};
+use inflect_models_viewer::network::Network;
 use serde::Deserialize;
 use serde_yaml_ng::Value;
 
@@ -27,6 +34,7 @@ const DB_MODELS: &str = "inflect_models_db/models";
 
 fn main() {
     let (mut store, mut db, mut out, mut lookup) = (None, None, PathBuf::from("data"), false);
+    let (mut network, mut network_url) = (None, String::new());
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut folder = || PathBuf::from(args.next().unwrap_or_else(|| stop(&format!("{arg} needs a folder"))));
@@ -34,8 +42,13 @@ fn main() {
             "--store" => store = Some(folder()),
             "--db" => db = Some(folder()),
             "--out" => out = folder(),
+            "--network" => network = Some(folder()),
+            "--network-url" => network_url = folder().to_string_lossy().trim_end_matches('/').to_string(),
             "--lookup" => lookup = true,
-            _ => stop("usage: build_data [--store <folder>] [--db <inflect-models-db>] [--lookup] [--out data]"),
+            _ => stop(
+                "usage: build_data [--store <folder>] [--db <inflect-models-db>] \
+                 [--network <demo/network> [--network-url <url>]] [--lookup] [--out data]",
+            ),
         }
     }
     if store.is_none() && db.is_none() {
@@ -50,6 +63,9 @@ fn main() {
     }
     if let Some(store) = &store {
         models.extend(read_store(store, &mut output));
+    }
+    if let Some(network) = &network {
+        attach_networks(network, &network_url, &mut models, &mut output);
     }
     if lookup {
         models.iter_mut().for_each(look_up_paper);
@@ -351,6 +367,103 @@ fn read_card(folder: &Path, output: &mut Output) -> Result<ModelEntry, String> {
     };
     entry.set_year();
     Ok(entry)
+}
+
+// ------------------------------------------------------ the network demo
+
+/// A DOI as written in a card or a connection file, for comparing.
+fn doi_key(doi: &str) -> String {
+    let doi = doi.trim().to_lowercase();
+    let doi = doi.strip_prefix("https://doi.org/").or_else(|| doi.strip_prefix("doi:")).unwrap_or(&doi);
+    doi.to_string()
+}
+
+/// Reads one connection file, and keeps only the connections that can be
+/// drawn. `keep` is the start of the `detail` of the connections to keep, for
+/// a paper that also holds a model this database does not.
+fn read_connections(path: &Path, keep: &BTreeMap<String, String>) -> Result<(String, Network), String> {
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("not valid JSON: {e}"))?;
+    let doi = doi_key(value.get("doi").and_then(|d| d.as_str()).unwrap_or_default());
+    if doi.is_empty() {
+        return Err("no doi".into());
+    }
+    let mut net: Network = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    if let Some(prefix) = keep.get(&doi) {
+        // Leave out the other model's connections, and the nodes only they used.
+        let used = |edges: &[inflect_models_viewer::network::Edge], id: &str| {
+            edges.iter().any(|e| e.source == id || e.target == id)
+        };
+        let before = net.edges.clone();
+        net.edges.retain(|e| e.detail.starts_with(prefix.as_str()));
+        let after = net.edges.clone();
+        net.nodes.retain(|n| used(&after, &n.id) || !used(&before, &n.id));
+    }
+    let ids: HashSet<&str> = net.nodes.iter().map(|n| n.id.as_str()).collect();
+    let (known, unknown): (Vec<_>, Vec<_>) =
+        net.edges.iter().cloned().partition(|e| ids.contains(e.source.as_str()) && ids.contains(e.target.as_str()));
+    for e in &unknown {
+        eprintln!("{}: connection {} -> {} names a node that is not listed; left out", path.display(), e.source, e.target);
+    }
+    net.edges = known;
+    Ok((doi, net))
+}
+
+/// Joins the connection files in `folder/connections` to the validated
+/// models by DOI, and saves each model's network beside it.
+fn attach_networks(folder: &Path, url: &str, models: &mut [ModelEntry], output: &mut Output) {
+    let config: serde_json::Value = std::fs::read_to_string(folder.join("network_config.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    let keep: BTreeMap<String, String> = config
+        .get("edge_filter")
+        .and_then(|f| f.as_object())
+        .map(|f| {
+            f.iter()
+                .filter(|(k, _)| !k.starts_with('_'))
+                .filter_map(|(k, v)| Some((doi_key(k), v.as_str()?.to_string())))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let connections = folder.join("connections");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&connections)
+        .unwrap_or_else(|e| stop(&format!("{}: {e}", connections.display())))
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
+    files.sort();
+    let mut networks = BTreeMap::new();
+    for path in &files {
+        match read_connections(path, &keep) {
+            Ok((doi, mut net)) => {
+                let name = path.file_name().unwrap().to_string_lossy();
+                if !url.is_empty() {
+                    net.source_url = format!("{url}/{name}");
+                }
+                networks.insert(doi, net);
+            }
+            Err(e) => eprintln!("{}: left out: {e}", path.display()),
+        }
+    }
+
+    let mut used = HashSet::new();
+    for m in models.iter_mut().filter(|m| m.origin == Origin::Validated) {
+        let doi = doi_key(&m.doi);
+        match networks.get(&doi) {
+            Some(net) => {
+                let json = serde_json::to_string(net).expect("serialize");
+                m.network = output.save(&format!("{}-network.json", m.id), json.as_bytes());
+                used.insert(doi);
+            }
+            None => println!("  no network for {}", m.id),
+        }
+    }
+    for doi in networks.keys().filter(|d| !used.contains(*d)) {
+        println!("  network {doi} matches no model");
+    }
+    println!("{} networks for {} models", used.len(), models.iter().filter(|m| !m.network.is_empty()).count());
 }
 
 fn one_line(s: &str) -> String {

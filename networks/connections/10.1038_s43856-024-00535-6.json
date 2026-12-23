@@ -1,0 +1,1402 @@
+{
+  "doi": "10.1038/s43856-024-00535-6",
+  "short": "Cannon 2024",
+  "title": "Digital twin mathematical models suggest individualized hemorrhagic shock resuscitation strategies",
+  "area": "sepsis",
+  "model": {
+    "name": "Three-compartment model of trauma and hemorrhagic shock: inflammation, coagulation, bleeding and resuscitation",
+    "formalism": "ODE, 44 state variables (as counted in the model files and the project model card), plus algebraic rules for trauma, bleeding rate, blood pressure, oxygen saturation and damage",
+    "host": "human trauma patients (PROMMTT study) and pig (porcine hemorrhagic shock experiments); one model file each",
+    "scope": "The inflammatory and coagulation response to injury and bleeding in blood, lung and tissue, its effects on blood pressure, oxygenation and a cumulative damage score that decides death, and the effect of plasma, red cell, platelet and fluid infusions."
+  },
+  "sources_read": [
+    {
+      "file": "materials/article_pdfs/10.1038_s43856-024-00535-6_d23ea66980.pdf",
+      "what": "pp. 2-3, by text extraction: 'Mathematical model development', damage Eqs. 1-5, Fig. 1 caption"
+    },
+    {
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0001_text.txt",
+      "what": "lines 120-134 (model description and damage Eqs. 1-5) and line 214"
+    },
+    {
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf",
+      "what": "pp. 12-13 Supplementary Note 1 (model overview), pp. 14-17 Supplementary Note 2 (all 44 ODEs), p. 18 Note 3"
+    },
+    {
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt",
+      "what": "lines 850-1040 (bleeding, blood volume and pressure, coagulation) and 1430-1830 (functions, ventilation, migration, the three immune compartments, damage and death); read as text, not run"
+    },
+    {
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.3 Cannon et al. HS Digital Twins Pig Model.txt",
+      "what": "compared with the human file by text diff of the equation lines; read as text, not run"
+    },
+    {
+      "file": "shareable_cards/inflect_models_db/models/cannon-2024-trauma-haemorrhage/model.ant",
+      "what": "project model card (path relative to project root), lines 49-135: assignment and rate rules; agrees with the human model file"
+    }
+  ],
+  "coverage": "partial",
+  "coverage_note": "All activation, production, migration, coagulation, bleeding, pressure, oxygenation and damage interactions are listed. To keep the graph readable, the three copies of the immune module (blood, lung, tissue) are drawn once: monocytes, neutrophils, TNF, IL-1, IL-6 and IL-10 each stand for the pool in every compartment, and 'detail' says where a link is compartment-specific. Left out on purpose: (1) uptake of each cytokine by the cells that respond to it (loss terms proportional to total neutrophils, monocytes and barrier cells of the same compartment) and the matching removal of DAMPs by tissue barrier cells; (2) the rise in the supply of new resting monocytes and neutrophils under the same signals that activate them (mentioned in 'detail' of the TNF and IL-1 activation edges; it also applies to the trauma, coagulation, IL-10 and IL-6 terms); (3) loss of every blood component through bleeding and its dilution by infused volume; (4) baseline turnover and relaxation to set points, including the slow return of blood volume and pressure to normal; (5) the death switch and bled-volume counter, which are read-outs.",
+  "nodes": [
+    {
+      "id": "TR",
+      "name": "Trauma (injury severity)",
+      "symbol": "trauma (ISS)",
+      "kind": "signal",
+      "compartment": "whole body",
+      "note": "Injury Severity Score at the time of injury, fading slowly with time; up to two later injuries can be added."
+    },
+    {
+      "id": "DAMP",
+      "name": "DAMPs",
+      "symbol": "damp",
+      "kind": "mediator",
+      "compartment": "tissue",
+      "note": "Damage-associated molecular patterns released by the injury; the initial load is proportional to the ISS."
+    },
+    {
+      "id": "MoR",
+      "name": "Monocytes (resting)",
+      "symbol": "Mr, mrL, mrS",
+      "kind": "cell",
+      "compartment": "blood, lung and tissue (one pool per compartment)",
+      "note": ""
+    },
+    {
+      "id": "MoA",
+      "name": "Monocytes (activated)",
+      "symbol": "Ma, MaL, MaS",
+      "kind": "cell",
+      "compartment": "blood, lung and tissue (one pool per compartment)",
+      "note": ""
+    },
+    {
+      "id": "NuR",
+      "name": "Neutrophils (resting)",
+      "symbol": "Nr, nrL, nrS",
+      "kind": "cell",
+      "compartment": "blood, lung and tissue (one pool per compartment)",
+      "note": ""
+    },
+    {
+      "id": "NuA",
+      "name": "Neutrophils (activated)",
+      "symbol": "Na, naL, naS",
+      "kind": "cell",
+      "compartment": "blood, lung and tissue (one pool per compartment)",
+      "note": ""
+    },
+    {
+      "id": "ECLr",
+      "name": "Barrier cells, lung-blood (resting)",
+      "symbol": "EPrL",
+      "kind": "cell",
+      "compartment": "lung-blood barrier",
+      "note": "Called epithelial cells (EC) in the main text and Fig. 1 and endothelial cells in Supplementary Note 1."
+    },
+    {
+      "id": "ECLa",
+      "name": "Barrier cells, lung-blood (activated)",
+      "symbol": "EPaL",
+      "kind": "cell",
+      "compartment": "lung-blood barrier",
+      "note": ""
+    },
+    {
+      "id": "ECTr",
+      "name": "Barrier cells, tissue-blood (resting)",
+      "symbol": "EPrS",
+      "kind": "cell",
+      "compartment": "tissue-blood barrier",
+      "note": "Called epithelial cells (EC) in the main text and Fig. 1 and endothelial cells in Supplementary Note 1."
+    },
+    {
+      "id": "ECTa",
+      "name": "Barrier cells, tissue-blood (activated)",
+      "symbol": "EPaS",
+      "kind": "cell",
+      "compartment": "tissue-blood barrier",
+      "note": ""
+    },
+    {
+      "id": "TNF",
+      "name": "TNF",
+      "symbol": "tnf, tnfL, tnfS",
+      "kind": "mediator",
+      "compartment": "blood, lung and tissue (one pool per compartment)",
+      "note": ""
+    },
+    {
+      "id": "IL1",
+      "name": "IL-1",
+      "symbol": "IL1, il1L, il1S",
+      "kind": "mediator",
+      "compartment": "blood, lung and tissue (one pool per compartment)",
+      "note": ""
+    },
+    {
+      "id": "IL6",
+      "name": "IL-6",
+      "symbol": "IL6, il6L, il6S",
+      "kind": "mediator",
+      "compartment": "blood, lung and tissue (one pool per compartment)",
+      "note": ""
+    },
+    {
+      "id": "IL10",
+      "name": "IL-10",
+      "symbol": "IL10, il10L, il10S",
+      "kind": "mediator",
+      "compartment": "blood, lung and tissue (one pool per compartment)",
+      "note": ""
+    },
+    {
+      "id": "iNOS",
+      "name": "Inducible nitric oxide synthase (iNOS)",
+      "symbol": "iNOS",
+      "kind": "intracellular",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "eNOS",
+      "name": "Endothelial nitric oxide synthase (eNOS)",
+      "symbol": "eNOS",
+      "kind": "intracellular",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "NO",
+      "name": "Nitric oxide",
+      "symbol": "NO",
+      "kind": "mediator",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "LPS",
+      "name": "Endotoxin (LPS)",
+      "symbol": "pe",
+      "kind": "pathogen",
+      "compartment": "blood",
+      "note": "Left over from the parent model; the dose is zero in this paper, so the variable stays at zero."
+    },
+    {
+      "id": "BV",
+      "name": "Blood volume",
+      "symbol": "blood_volume",
+      "kind": "physiology",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "BP",
+      "name": "Blood pressure",
+      "symbol": "blood_pressure",
+      "kind": "physiology",
+      "compartment": "blood",
+      "note": "Systolic pressure in the human fits."
+    },
+    {
+      "id": "RBC",
+      "name": "Red blood cells",
+      "symbol": "RBC",
+      "kind": "cell",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "PLT",
+      "name": "Platelets",
+      "symbol": "platelets",
+      "kind": "cell",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "CLOT",
+      "name": "Clot",
+      "symbol": "clot",
+      "kind": "tissue",
+      "compartment": "injury site",
+      "note": "Amount of clot; it reduces the bleeding rate."
+    },
+    {
+      "id": "PCi",
+      "name": "Pro-coagulation factors (inactive)",
+      "symbol": "inactive_coag_factor",
+      "kind": "mediator",
+      "compartment": "blood",
+      "note": "One lumped species standing for factors II, V, VII, VIII, IX, X, XI and XII."
+    },
+    {
+      "id": "PCa",
+      "name": "Pro-coagulation factors (active)",
+      "symbol": "active_coag_factor",
+      "kind": "mediator",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "ACi",
+      "name": "Anti-coagulation factors (inactive)",
+      "symbol": "inactive_anti_coag",
+      "kind": "mediator",
+      "compartment": "blood",
+      "note": "One lumped species standing for antithrombin III and protein C."
+    },
+    {
+      "id": "ACa",
+      "name": "Anti-coagulation factors (active)",
+      "symbol": "active_anti_coag",
+      "kind": "mediator",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "O2",
+      "name": "Oxygen saturation",
+      "symbol": "O2Sat",
+      "kind": "physiology",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "DMG",
+      "name": "Tissue damage",
+      "symbol": "Damage",
+      "kind": "tissue",
+      "compartment": "whole body",
+      "note": "The model's composite damage score; the patient dies when its running total (AUC_Damage) passes a threshold."
+    },
+    {
+      "id": "PLASMA",
+      "name": "Plasma infusion",
+      "symbol": "sum_plasma_infusions",
+      "kind": "drug",
+      "compartment": "blood",
+      "note": "Fresh frozen or freeze-dried plasma."
+    },
+    {
+      "id": "RBCTX",
+      "name": "Red blood cell transfusion",
+      "symbol": "sum_RBC_infusions",
+      "kind": "drug",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "PLTTX",
+      "name": "Platelet transfusion",
+      "symbol": "sum_platelet_infusions",
+      "kind": "drug",
+      "compartment": "blood",
+      "note": ""
+    },
+    {
+      "id": "FLUID",
+      "name": "Intravenous fluid",
+      "symbol": "sum_fluid_infusions",
+      "kind": "drug",
+      "compartment": "blood",
+      "note": "Crystalloid or colloid."
+    },
+    {
+      "id": "PRESSOR",
+      "name": "Vasopressor",
+      "symbol": "pressor_on",
+      "kind": "drug",
+      "compartment": "blood",
+      "note": "Human model file only."
+    },
+    {
+      "id": "VENT",
+      "name": "Mechanical ventilation",
+      "symbol": "vent_on",
+      "kind": "drug",
+      "compartment": "lung",
+      "note": ""
+    }
+  ],
+  "edges": [
+    {
+      "source": "MoR",
+      "target": "MoA",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting monocytes become activated monocytes, in each of the three compartments.",
+      "term": "vma (and its lung and tissue copies) leaves the resting pool and enters the activated pool",
+      "where": "Human model file lines 1523-1524 (blood, vma), 1639-1640 (lung, vmaL), 1709-1710 (tissue, vmaS); these rates enter d(Mr)/dt and d(Ma)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "TNF",
+      "target": "MoA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "TNF in the same compartment activates monocytes; the same signal also raises the supply of new resting monocytes.",
+      "term": "kmtnf * fm(tnf, xmtnf, 2) in vma",
+      "where": "Human model file lines 1523-1524 (blood, vma), 1639-1640 (lung, vmaL), 1709-1710 (tissue, vmaS); these rates enter d(Mr)/dt and d(Ma)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL1",
+      "target": "MoA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "IL-1 in the same compartment activates monocytes; the same signal also raises the supply of new resting monocytes.",
+      "term": "km1 * fm(il1, xm1, 2) in vma",
+      "where": "Human model file lines 1523-1524 (blood, vma), 1639-1640 (lung, vmaL), 1709-1710 (tissue, vmaS); these rates enter d(Mr)/dt and d(Ma)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "TR",
+      "target": "MoA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Trauma itself activates monocytes in all three compartments.",
+      "term": "kmtr * trauma in vma",
+      "where": "Human model file lines 1523-1524 (blood, vma), 1639-1640 (lung, vmaL), 1709-1710 (tissue, vmaS); these rates enter d(Mr)/dt and d(Ma)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "PCa",
+      "target": "MoA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Active coagulation factors activate monocytes in the blood compartment only (the link from coagulation to inflammation).",
+      "term": "kmCoag * fm(active_coag_factor, xmCoag, 2) in vma",
+      "where": "Human model file lines 1523-1524 (vma; the lung and tissue copies have no coagulation term)",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL10",
+      "target": "MoA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "IL-10 in the same compartment lowers the rate of monocyte activation.",
+      "term": "xm10 / (xm10 + (km10 * il10)^2) multiplying vma",
+      "where": "Human model file lines 1523-1524 (blood, vma), 1639-1640 (lung, vmaL), 1709-1710 (tissue, vmaS); these rates enter d(Mr)/dt and d(Ma)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL6",
+      "target": "MoA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "IL-6 in the same compartment lowers the rate of monocyte activation.",
+      "term": "xm6 / (xm6 + (km6 * il6)^2) multiplying vma",
+      "where": "Human model file lines 1523-1524 (blood, vma), 1639-1640 (lung, vmaL), 1709-1710 (tissue, vmaS); these rates enter d(Mr)/dt and d(Ma)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "NuR",
+      "target": "NuA",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting neutrophils become activated neutrophils, in each of the three compartments.",
+      "term": "vna (and its lung and tissue copies) leaves the resting pool and enters the activated pool",
+      "where": "Human model file lines 1553-1554 (blood, vna), 1652-1653 (lung, vnaL), 1722-1723 (tissue, vnaS); these rates enter d(Nr)/dt and d(Na)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "TNF",
+      "target": "NuA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "TNF in the same compartment activates neutrophils; the same signal also raises the supply of new resting neutrophils.",
+      "term": "kntnf * fm(tnf, xntnf, 2) in vna",
+      "where": "Human model file lines 1553-1554 (blood, vna), 1652-1653 (lung, vnaL), 1722-1723 (tissue, vnaS); these rates enter d(Nr)/dt and d(Na)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL1",
+      "target": "NuA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "IL-1 in the same compartment activates neutrophils; the same signal also raises the supply of new resting neutrophils.",
+      "term": "kn1 * fm(il1, xn1, 2) in vna",
+      "where": "Human model file lines 1553-1554 (blood, vna), 1652-1653 (lung, vnaL), 1722-1723 (tissue, vnaS); these rates enter d(Nr)/dt and d(Na)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "TR",
+      "target": "NuA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Trauma itself activates neutrophils in all three compartments.",
+      "term": "kntr * trauma in vna",
+      "where": "Human model file lines 1553-1554 (blood, vna), 1652-1653 (lung, vnaL), 1722-1723 (tissue, vnaS); these rates enter d(Nr)/dt and d(Na)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "PCa",
+      "target": "NuA",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Active coagulation factors activate neutrophils in the blood compartment only (the link from coagulation to inflammation).",
+      "term": "knCoag * fm(active_coag_factor, xnCoag, 2) in vna",
+      "where": "Human model file lines 1553-1554 (vna; the lung and tissue copies have no coagulation term)",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL10",
+      "target": "NuA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "IL-10 in the same compartment lowers the rate of neutrophil activation.",
+      "term": "xn10 / (xn10 + (kn10 * il10)^2) multiplying vna",
+      "where": "Human model file lines 1553-1554 (blood, vna), 1652-1653 (lung, vnaL), 1722-1723 (tissue, vnaS); these rates enter d(Nr)/dt and d(Na)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL6",
+      "target": "NuA",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "IL-6 in the same compartment lowers the rate of neutrophil activation.",
+      "term": "xn6 / (xn6 + (kn6 * il6)^2) multiplying vna",
+      "where": "Human model file lines 1553-1554 (blood, vna), 1652-1653 (lung, vnaL), 1722-1723 (tissue, vnaS); these rates enter d(Nr)/dt and d(Na)/dt and their lung and tissue copies in Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "ECLa",
+      "target": "MoA",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Activated lung-blood barrier cells drive activated monocytes out of the blood into lung and tissue (one-way; the rate depends on the sum of both barriers).",
+      "term": "k_b_t_ma = k_b_t_ma0 * (EPaL + EPaS); - Ma * k_b_t_ma in blood, + k_b_t_ma * ... * ma * blood_volume / v in lung and tissue",
+      "where": "Human model file lines 1504-1505 (k_b_t_ma, k_b_t_na); migration terms in d(Ma)/dt, d(Na)/dt, d(MaL)/dt, d(naL)/dt, d(MaS)/dt, d(naS)/dt, Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "ECLa",
+      "target": "NuA",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Activated lung-blood barrier cells drive activated neutrophils out of the blood into lung and tissue (one-way; the rate depends on the sum of both barriers).",
+      "term": "k_b_t_na = k_b_t_na0 * (EPaL + EPaS); - Na * k_b_t_na in blood, + k_b_t_na * ... * na * blood_volume / v in lung and tissue",
+      "where": "Human model file lines 1504-1505 (k_b_t_ma, k_b_t_na); migration terms in d(Ma)/dt, d(Na)/dt, d(MaL)/dt, d(naL)/dt, d(MaS)/dt, d(naS)/dt, Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "ECTa",
+      "target": "MoA",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Activated tissue-blood barrier cells drive activated monocytes out of the blood into lung and tissue (one-way; the rate depends on the sum of both barriers).",
+      "term": "k_b_t_ma = k_b_t_ma0 * (EPaL + EPaS); - Ma * k_b_t_ma in blood, + k_b_t_ma * ... * ma * blood_volume / v in lung and tissue",
+      "where": "Human model file lines 1504-1505 (k_b_t_ma, k_b_t_na); migration terms in d(Ma)/dt, d(Na)/dt, d(MaL)/dt, d(naL)/dt, d(MaS)/dt, d(naS)/dt, Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "ECTa",
+      "target": "NuA",
+      "relation": "recruits",
+      "sign": "+",
+      "detail": "Activated tissue-blood barrier cells drive activated neutrophils out of the blood into lung and tissue (one-way; the rate depends on the sum of both barriers).",
+      "term": "k_b_t_na = k_b_t_na0 * (EPaL + EPaS); - Na * k_b_t_na in blood, + k_b_t_na * ... * na * blood_volume / v in lung and tissue",
+      "where": "Human model file lines 1504-1505 (k_b_t_ma, k_b_t_na); migration terms in d(Ma)/dt, d(Na)/dt, d(MaL)/dt, d(naL)/dt, d(MaS)/dt, d(naS)/dt, Supplementary Note 2, pp. 15-16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "ECLr",
+      "target": "ECLa",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting lung-blood barrier cells become activated.",
+      "term": "vEPaL leaves the resting pool and enters the activated pool",
+      "where": "Human model file lines 1665-1667 (vEPaL); enters d(EPrL)/dt and d(EPaL)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "TNF",
+      "target": "ECLa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "TNF (the amount in blood plus the amount in lung) activates the lung-blood barrier cells.",
+      "term": "kEPtnf * fm(blood amount + lung amount, xEPtnf, 2) in vEPaL",
+      "where": "Human model file lines 1665-1667 (vEPaL); enters d(EPrL)/dt and d(EPaL)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL6",
+      "target": "ECLa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "IL-6 (the amount in blood plus the amount in lung) activates the lung-blood barrier cells.",
+      "term": "kEP6 * fm(blood amount + lung amount, xEP6, 2) in vEPaL",
+      "where": "Human model file lines 1665-1667 (vEPaL); enters d(EPrL)/dt and d(EPaL)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL1",
+      "target": "ECLa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "IL-1 (the amount in blood plus the amount in lung) activates the lung-blood barrier cells.",
+      "term": "kEP1 * fm(blood amount + lung amount, xEP1, 2) in vEPaL",
+      "where": "Human model file lines 1665-1667 (vEPaL); enters d(EPrL)/dt and d(EPaL)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "TR",
+      "target": "ECLa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Trauma itself activates the lung-blood barrier cells.",
+      "term": "kEPtr * trauma in vEPaL",
+      "where": "Human model file lines 1665-1667 (vEPaL); enters d(EPrL)/dt and d(EPaL)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "PCa",
+      "target": "ECLa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Active coagulation factors in blood activate the lung-blood barrier cells.",
+      "term": "kEPCoag * fm(active_coag_factor * blood_volume, xEPCoag, 2) in vEPaL",
+      "where": "Human model file lines 1665-1667 (vEPaL); enters d(EPrL)/dt and d(EPaL)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL10",
+      "target": "ECLa",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "IL-10 (blood plus lung) lowers the rate of activation of the lung-blood barrier cells.",
+      "term": "xep10 / (xep10 + (kEP10 * (blood amount + lung amount of il10))^2) multiplying vEPaL",
+      "where": "Human model file lines 1665-1667 (vEPaL); enters d(EPrL)/dt and d(EPaL)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "ECTr",
+      "target": "ECTa",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Resting tissue-blood barrier cells become activated.",
+      "term": "vEPaS leaves the resting pool and enters the activated pool",
+      "where": "Human model file lines 1735-1738 (vEPaS); enters d(EPrS)/dt and d(EPaS)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "TNF",
+      "target": "ECTa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "TNF (the amount in blood plus the amount in tissue) activates the tissue-blood barrier cells.",
+      "term": "kEPtnf * fm(blood amount + tissue amount, xEPtnf, 2) in vEPaS",
+      "where": "Human model file lines 1735-1738 (vEPaS); enters d(EPrS)/dt and d(EPaS)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL6",
+      "target": "ECTa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "IL-6 (the amount in blood plus the amount in tissue) activates the tissue-blood barrier cells.",
+      "term": "kEP6 * fm(blood amount + tissue amount, xEP6, 2) in vEPaS",
+      "where": "Human model file lines 1735-1738 (vEPaS); enters d(EPrS)/dt and d(EPaS)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL1",
+      "target": "ECTa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "IL-1 (the amount in blood plus the amount in tissue) activates the tissue-blood barrier cells.",
+      "term": "kEP1 * fm(blood amount + tissue amount, xEP1, 2) in vEPaS",
+      "where": "Human model file lines 1735-1738 (vEPaS); enters d(EPrS)/dt and d(EPaS)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "TR",
+      "target": "ECTa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Trauma itself activates the tissue-blood barrier cells.",
+      "term": "kEPtr * trauma in vEPaS",
+      "where": "Human model file lines 1735-1738 (vEPaS); enters d(EPrS)/dt and d(EPaS)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "PCa",
+      "target": "ECTa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Active coagulation factors in blood activate the tissue-blood barrier cells.",
+      "term": "kEPCoag * fm(active_coag_factor * blood_volume, xEPCoag, 2) in vEPaS",
+      "where": "Human model file lines 1735-1738 (vEPaS); enters d(EPrS)/dt and d(EPaS)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "IL10",
+      "target": "ECTa",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "IL-10 (blood plus tissue) lowers the rate of activation of the tissue-blood barrier cells.",
+      "term": "xep10 / (xep10 + (kEP10 * (blood amount + tissue amount of il10))^2) multiplying vEPaS",
+      "where": "Human model file lines 1735-1738 (vEPaS); enters d(EPrS)/dt and d(EPaS)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "DAMP",
+      "target": "ECTa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "DAMPs released by the injury activate the tissue-blood barrier cells.",
+      "term": "alpha_damp_sens * kEPdamp * fm(damp * v_Secf, xEPdamp, 2) in vEPaS",
+      "where": "Human model file lines 1735-1738 (vEPaS); enters d(EPrS)/dt and d(EPaS)/dt, Supplementary Note 2, p. 16",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "NuA",
+      "target": "TNF",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated neutrophils make TNF in their own compartment.",
+      "term": "alpha_tnf_production * k_tnfn * Na",
+      "where": "d(tnf)/dt p. 15, d(tnfL)/dt p. 16, d(tnfS)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "MoA",
+      "target": "TNF",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated monocytes make TNF in their own compartment.",
+      "term": "alpha_tnf_production * k_tnfm * Ma",
+      "where": "d(tnf)/dt p. 15, d(tnfL)/dt p. 16, d(tnfS)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "NuA",
+      "target": "IL1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated neutrophils make IL-1 in their own compartment.",
+      "term": "alpha_1_production * k1n * Na",
+      "where": "d(IL1)/dt p. 15, d(il1L)/dt p. 16, d(il1S)/dt p. 16, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "MoA",
+      "target": "IL1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated monocytes make IL-1 in their own compartment.",
+      "term": "alpha_1_production * k1m * Ma",
+      "where": "d(IL1)/dt p. 15, d(il1L)/dt p. 16, d(il1S)/dt p. 16, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECLa",
+      "target": "IL1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated lung-blood barrier cells make IL-1, released into both blood and lung.",
+      "term": "alpha_1_production * k1EP * EPaL / volume",
+      "where": "d(IL1)/dt p. 15, d(il1L)/dt p. 16, d(il1S)/dt p. 16, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECTa",
+      "target": "IL1",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated tissue-blood barrier cells make IL-1, released into both blood and tissue.",
+      "term": "alpha_1_production * k1EP * EPaS / volume",
+      "where": "d(IL1)/dt p. 15, d(il1L)/dt p. 16, d(il1S)/dt p. 16, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "NuA",
+      "target": "IL6",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated neutrophils make IL-6 in their own compartment.",
+      "term": "alpha_6_production * k6n * Na",
+      "where": "d(IL6)/dt p. 15, d(il6L)/dt p. 16, d(il6S)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "MoA",
+      "target": "IL6",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated monocytes make IL-6 in their own compartment.",
+      "term": "alpha_6_production * k6m * Ma",
+      "where": "d(IL6)/dt p. 15, d(il6L)/dt p. 16, d(il6S)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECLa",
+      "target": "IL6",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated lung-blood barrier cells make IL-6, released into both blood and lung.",
+      "term": "alpha_6_production * k6EP * EPaL / volume",
+      "where": "d(IL6)/dt p. 15, d(il6L)/dt p. 16, d(il6S)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECTa",
+      "target": "IL6",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated tissue-blood barrier cells make IL-6, released into both blood and tissue.",
+      "term": "alpha_6_production * k6EP * EPaS / volume",
+      "where": "d(IL6)/dt p. 15, d(il6L)/dt p. 16, d(il6S)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "NuA",
+      "target": "IL10",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated neutrophils make IL-10 in their own compartment.",
+      "term": "alpha_10_production * k10n * Na",
+      "where": "d(IL10)/dt p. 15, d(IL10L)/dt p. 16, d(il10S)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "MoA",
+      "target": "IL10",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated monocytes make IL-10 in their own compartment.",
+      "term": "alpha_10_production * k10m * Ma",
+      "where": "d(IL10)/dt p. 15, d(IL10L)/dt p. 16, d(il10S)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECLa",
+      "target": "IL10",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated lung-blood barrier cells make IL-10, released into both blood and lung.",
+      "term": "alpha_10_production * k10EP * EPaL / volume",
+      "where": "d(IL10)/dt p. 15, d(IL10L)/dt p. 16, d(il10S)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECTa",
+      "target": "IL10",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated tissue-blood barrier cells make IL-10, released into both blood and tissue.",
+      "term": "alpha_10_production * k10EP * EPaS / volume",
+      "where": "d(IL10)/dt p. 15, d(IL10L)/dt p. 16, d(il10S)/dt p. 17, Supplementary Note 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "MoA",
+      "target": "iNOS",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated blood monocytes make iNOS.",
+      "term": "kiNOSm * Ma in d(iNOS)/dt",
+      "where": "d(iNOS)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "NuA",
+      "target": "iNOS",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated blood neutrophils make iNOS.",
+      "term": "kiNOSn * Na in d(iNOS)/dt",
+      "where": "d(iNOS)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECLa",
+      "target": "iNOS",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated lung-blood barrier cells make iNOS.",
+      "term": "(kiNOSEP / blood_volume) * EPaL * ... in d(iNOS)/dt",
+      "where": "d(iNOS)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECTa",
+      "target": "iNOS",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated tissue-blood barrier cells make iNOS.",
+      "term": "(kiNOSEP / blood_volume) * EPaS * ... in d(iNOS)/dt",
+      "where": "d(iNOS)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "IL10",
+      "target": "iNOS",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "IL-10 lowers iNOS production by all cell types (blood IL-10 for monocytes and neutrophils; blood plus local IL-10 for the barrier cells).",
+      "term": "xinos10^2 / (il10^2 + xinos10^2) on the monocyte and neutrophil term; fs(il10 + il10L, xinos10, 2) and fs(il10 + il10S, xinos10, 2) on the barrier-cell terms in the model file",
+      "where": "d(iNOS)/dt, Supplementary Note 2, p. 15; Human model file lines 1611-1615; main text p. 2",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "NO",
+      "target": "iNOS",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Nitric oxide feeds back to lower iNOS production.",
+      "term": "xiNOSNO^2 / (NO^2 + xiNOSNO^2) on every iNOS production term",
+      "where": "d(iNOS)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "LPS",
+      "target": "eNOS",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Endotoxin would lower eNOS production; inactive in this paper because the endotoxin dose is zero.",
+      "term": "source_eNOS * xeNOSpe^2 / (blood_volume * (pe^2 + xeNOSpe^2)) in d(eNOS)/dt",
+      "where": "d(eNOS)/dt, Supplementary Note 2, p. 15; comment at Human model file line 1618",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "iNOS",
+      "target": "NO",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "iNOS makes nitric oxide.",
+      "term": "k_NO_iNOS * iNOS",
+      "where": "d(NO)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "eNOS",
+      "target": "NO",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "eNOS makes the baseline level of nitric oxide.",
+      "term": "k_NO_eNOS * eNOS",
+      "where": "d(NO)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "MoA",
+      "target": "NO",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated blood monocytes make nitric oxide directly.",
+      "term": "k_NO_Ma * Ma",
+      "where": "d(NO)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "NuA",
+      "target": "NO",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated blood neutrophils make nitric oxide directly.",
+      "term": "k_NO_Na * Na",
+      "where": "d(NO)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECLa",
+      "target": "NO",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated lung-blood barrier cells make nitric oxide.",
+      "term": "k_NO_EP * (EPaL + EPaS) / blood_volume",
+      "where": "d(NO)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECTa",
+      "target": "NO",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Activated tissue-blood barrier cells make nitric oxide.",
+      "term": "k_NO_EP * (EPaL + EPaS) / blood_volume",
+      "where": "d(NO)/dt, Supplementary Note 2, p. 15",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "NO",
+      "target": "BP",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Nitric oxide above its baseline lowers blood pressure; below baseline it raises it.",
+      "term": "(s_NO - NO) * blood_pressure * k_BloodPressure_NO in d(blood_pressure_unadjusted)/dt",
+      "where": "d(blood_pressure_unadjusted)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "BV",
+      "target": "BP",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Blood pressure scales with blood volume, so blood loss lowers pressure and infusions raise it.",
+      "term": "blood_pressure = blood_pressure_unadjusted * 2 * blood_volume^2 / (s_blood_volume^2 + blood_volume^2)",
+      "where": "Human model file line 929",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "PRESSOR",
+      "target": "BP",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Vasopressors raise blood pressure, more strongly the lower the pressure (human model only; available from 15 min after hospital arrival when enabled for the patient).",
+      "term": "pressor_scaler * normalized_pressor_strength in d(blood_pressure_unadjusted)/dt",
+      "where": "d(blood_pressure_unadjusted)/dt, Supplementary Note 2, p. 14; Human model file lines 940-941",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "TR",
+      "target": "BV",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Trauma causes bleeding, which lowers blood volume.",
+      "term": "k_bleed = k_bleed_control * max(k_bleed_trauma * trauma - clot, 0) * (blood_pressure / s_blood_pressure)",
+      "where": "Human model file line 857 (k_bleed); loss term - k_bleed * blood_volume in d(blood_volume)/dt, Supplementary Note 2, p. 14",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "CLOT",
+      "target": "BV",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Clot offsets the trauma-driven bleeding rate, so it protects blood volume.",
+      "term": "max(k_bleed_trauma * trauma - clot, 0) in k_bleed",
+      "where": "Human model file line 857 (k_bleed); loss term - k_bleed * blood_volume in d(blood_volume)/dt, Supplementary Note 2, p. 14",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "BP",
+      "target": "BV",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "The bleeding rate is proportional to blood pressure: high pressure speeds blood loss, low pressure slows it.",
+      "term": "factor (blood_pressure / s_blood_pressure) in k_bleed",
+      "where": "Human model file line 857 (k_bleed); loss term - k_bleed * blood_volume in d(blood_volume)/dt, Supplementary Note 2, p. 14",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "PLASMA",
+      "target": "BV",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Plasma infusion adds to blood volume.",
+      "term": "+ sum_plasma_infusions",
+      "where": "d(blood_volume)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "RBCTX",
+      "target": "BV",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Red cell transfusion adds to blood volume.",
+      "term": "+ sum_RBC_infusions",
+      "where": "d(blood_volume)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PLTTX",
+      "target": "BV",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Platelet transfusion adds to blood volume.",
+      "term": "+ sum_platelet_infusions",
+      "where": "d(blood_volume)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "FLUID",
+      "target": "BV",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Crystalloid or colloid infusion adds to blood volume (only the fraction of crystalloid that stays in the vessels is entered as the dose).",
+      "term": "+ sum_fluid_infusions",
+      "where": "d(blood_volume)/dt, Supplementary Note 2, p. 14; comment at Human model file lines 103-108",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PCi",
+      "target": "PCa",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Inactive pro-coagulation factors are converted to their active form.",
+      "term": "inactive_coag_factor * blood_volume * (k_CoagFactorActivation_trauma * trauma + k_CoagFactorActivation_IL6 * IL6)",
+      "where": "d(inactive_coag_factor)/dt and d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "TR",
+      "target": "PCa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Trauma starts the coagulation cascade by activating pro-coagulation factors.",
+      "term": "k_CoagFactorActivation_trauma * trauma",
+      "where": "d(inactive_coag_factor)/dt and d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "IL6",
+      "target": "PCa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "IL-6 in blood activates further pro-coagulation factors (the link from inflammation to coagulation).",
+      "term": "k_CoagFactorActivation_IL6 * IL6",
+      "where": "d(inactive_coag_factor)/dt and d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ACa",
+      "target": "PCa",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Active anti-coagulation factors speed the breakdown of active pro-coagulation factors.",
+      "term": "- d_ActiveCoagFactor * active_coag_factor * (1 + k_..._enhance * k_..._collide * active_anti_coag * blood_volume)",
+      "where": "d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PCa",
+      "target": "ACa",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active anti-coagulation factors are used up when they meet active pro-coagulation factors.",
+      "term": "- k_ActiveCoagFactor_ActiveAntiCoag_collide * active_coag_factor * active_anti_coag * blood_volume",
+      "where": "d(active_anti_coag)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ACi",
+      "target": "ACa",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Inactive anti-coagulation factors are converted to their active form.",
+      "term": "k_InactiveAntiCoag_ActiveCoagFactor * blood_volume * inactive_anti_coag * active_coag_factor",
+      "where": "d(inactive_anti_coag)/dt, d(active_anti_coag)/dt and d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PCa",
+      "target": "ACa",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Active pro-coagulation factors switch on the anti-coagulation factors, which makes the cascade self-limiting.",
+      "term": "k_InactiveAntiCoag_ActiveCoagFactor * blood_volume * inactive_anti_coag * active_coag_factor",
+      "where": "d(inactive_anti_coag)/dt, d(active_anti_coag)/dt and d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ACi",
+      "target": "PCa",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Active pro-coagulation factor is used up as it activates the anti-coagulation factors.",
+      "term": "- k_InactiveAntiCoag_ActiveCoagFactor * blood_volume * inactive_anti_coag * active_coag_factor in d(active_coag_factor)/dt",
+      "where": "d(inactive_anti_coag)/dt, d(active_anti_coag)/dt and d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PLT",
+      "target": "CLOT",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Platelets combine with active pro-coagulation factors to form clot.",
+      "term": "k_clot * blood_volume * platelets * active_coag_factor",
+      "where": "d(clot)/dt, d(platelets)/dt and d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PCa",
+      "target": "CLOT",
+      "relation": "becomes",
+      "sign": "flow",
+      "detail": "Active pro-coagulation factors combine with platelets to form clot.",
+      "term": "k_clot * blood_volume * platelets * active_coag_factor",
+      "where": "d(clot)/dt, d(platelets)/dt and d(active_coag_factor)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "RBC",
+      "target": "CLOT",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Red blood cells speed clot formation.",
+      "term": "factor (1 + k_clot_RBC * RBC) on clot formation",
+      "where": "d(clot)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "TR",
+      "target": "CLOT",
+      "relation": "kills",
+      "sign": "-",
+      "detail": "Trauma speeds clot breakdown (the model's stand-in for fibrinolysis).",
+      "term": "- d_clot * clot * (1 + k_fibrinolysis * trauma)",
+      "where": "d(clot)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "TR",
+      "target": "PLT",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Trauma raises the platelet set point (more platelets are released after injury).",
+      "term": "platelet_source_enhance = k_platelet_source_enhance * trauma^2 / (trauma^2 + max_iss^2)",
+      "where": "Human model file line 1015; d(platelets)/dt, Supplementary Note 2, p. 14",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "PLASMA",
+      "target": "PCi",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Plasma infusion supplies inactive pro-coagulation factors.",
+      "term": "(1/blood_volume) * (plasma_infusion_coag_bonus * s_... - ...) * (sum_plasma_infusions + sum_platelet_infusions)",
+      "where": "infusion terms of the coagulation-factor, platelet and RBC equations, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PLTTX",
+      "target": "PCi",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Platelet units are suspended in plasma, so they also supply inactive pro-coagulation factors.",
+      "term": "(1/blood_volume) * (plasma_infusion_coag_bonus * s_... - ...) * (sum_plasma_infusions + sum_platelet_infusions)",
+      "where": "infusion terms of the coagulation-factor, platelet and RBC equations, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PLASMA",
+      "target": "ACi",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Plasma infusion supplies inactive anti-coagulation factors.",
+      "term": "(1/blood_volume) * (plasma_infusion_coag_bonus * s_... - ...) * (sum_plasma_infusions + sum_platelet_infusions)",
+      "where": "infusion terms of the coagulation-factor, platelet and RBC equations, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PLTTX",
+      "target": "ACi",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Platelet units are suspended in plasma, so they also supply inactive anti-coagulation factors.",
+      "term": "(1/blood_volume) * (plasma_infusion_coag_bonus * s_... - ...) * (sum_plasma_infusions + sum_platelet_infusions)",
+      "where": "infusion terms of the coagulation-factor, platelet and RBC equations, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PLASMA",
+      "target": "ACa",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Plasma infusion supplies active anti-coagulation factors.",
+      "term": "(1/blood_volume) * (plasma_infusion_coag_bonus * s_... - ...) * (sum_plasma_infusions + sum_platelet_infusions)",
+      "where": "infusion terms of the coagulation-factor, platelet and RBC equations, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PLTTX",
+      "target": "ACa",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Platelet units are suspended in plasma, so they also supply active anti-coagulation factors.",
+      "term": "(1/blood_volume) * (plasma_infusion_coag_bonus * s_... - ...) * (sum_plasma_infusions + sum_platelet_infusions)",
+      "where": "infusion terms of the coagulation-factor, platelet and RBC equations, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "PLTTX",
+      "target": "PLT",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Platelet transfusion supplies platelets.",
+      "term": "(1/blood_volume) * (platelet_infusion_bonus_conc * s_platelets - platelets) * sum_platelet_infusions",
+      "where": "d(platelets)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "RBCTX",
+      "target": "RBC",
+      "relation": "produces",
+      "sign": "+",
+      "detail": "Red cell transfusion supplies red blood cells.",
+      "term": "(1/blood_volume) * (rbc_infusion_bonus_conc * s_RBC - RBC) * sum_RBC_infusions",
+      "where": "d(RBC)/dt, Supplementary Note 2, p. 14",
+      "basis": "supplement",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/PMC11169363.1/0009_media.pdf"
+    },
+    {
+      "source": "ECLa",
+      "target": "O2",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Activated lung-blood barrier cells hinder oxygen transfer from lung to blood, lowering oxygen saturation.",
+      "term": "O2Sat = max(50, O2sat0 * vent_par1 / (vent_par1 + EPaL / (1 + vent_par2 * vent_on)))",
+      "where": "Human model file line 1476 (pig file line 1441 has a slightly different form); stated on p. 2 of the main text",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "VENT",
+      "target": "O2",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Mechanical ventilation offsets the effect of the activated lung barrier and so raises oxygen saturation.",
+      "term": "divisor (1 + vent_par2 * vent_on) on EPaL in O2Sat",
+      "where": "Human model file line 1476 (pig file line 1441 has a slightly different form); stated on p. 2 of the main text",
+      "basis": "model file",
+      "file": "materials/10.1038_s43856-024-00535-6_d23ea66980/models/zenodo_10595453/10595454/3.3.6 Cannon et al. HS Digital Twins Human Model.txt"
+    },
+    {
+      "source": "BP",
+      "target": "DMG",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Blood pressure below a threshold (70 in the human model file) adds to damage.",
+      "term": "bp_damage = k_damage_bp * fm(max(bp_damage_thresh - bp, 0), x_damage_bp, 2)",
+      "where": "Eqs. 1 and 5, p. 2",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1038_s43856-024-00535-6_d23ea66980.pdf"
+    },
+    {
+      "source": "O2",
+      "target": "DMG",
+      "relation": "inhibits",
+      "sign": "-",
+      "detail": "Oxygen saturation below a threshold (93 in the human model file) adds to damage.",
+      "term": "O2Sat_damage = k_damage_O2Sat * max(O2Sat_damage_thresh - O2Sat, 0) / max(O2Sat)",
+      "where": "Eqs. 2 and 5, p. 2",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1038_s43856-024-00535-6_d23ea66980.pdf"
+    },
+    {
+      "source": "IL6",
+      "target": "DMG",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "Blood IL-6 above a threshold adds to damage.",
+      "term": "il6_damage = k_damage_il6 * fm(max(il6 - il6_damage_thresh, 0), x_damage_il6, 2)",
+      "where": "Eqs. 3 and 5, p. 2",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1038_s43856-024-00535-6_d23ea66980.pdf"
+    },
+    {
+      "source": "TR",
+      "target": "DMG",
+      "relation": "activates",
+      "sign": "+",
+      "detail": "The injury burden itself adds to damage.",
+      "term": "trauma_damage = k_damage_trauma * trauma / max(ISS)",
+      "where": "Eqs. 4 and 5, p. 2",
+      "basis": "paper equation",
+      "file": "materials/article_pdfs/10.1038_s43856-024-00535-6_d23ea66980.pdf"
+    }
+  ],
+  "flags": [
+    "Compartments are lumped: one node per cell type or cytokine covers its blood, lung and tissue pools (24 of the 44 state variables). If the merged network needs them apart, each lumped edge can be split using the line numbers and equations given in 'where'.",
+    "IL-10 and iNOS: in Supplementary Note 2 (p. 15) the barrier-cell terms of d(iNOS)/dt are printed with an increasing function of IL-10, (il10+il10L)^2/((il10+il10L)^2 + xinos10^2), while the monocyte/neutrophil term in the same equation, the Zenodo model files (fs(...), line 1611-1615), the model card and the main text ('IL-10 inhibits iNOS ... via all cell types', p. 2) all have inhibition. Recorded as inhibition; the supplement looks like a typesetting slip.",
+    "IL-6 is encoded as an inhibitor of monocyte and neutrophil activation (factor xm6/(xm6 + (km6*il6)^2), model file lines 1524 and 1554) although the text groups it with the pro-inflammatory cytokines; it does activate the barrier cells, coagulation and damage. The two IL-6 inhibition edges follow the code.",
+    "The cell barriers are called epithelial cells (EC, ECL, ECT) in the main text and Fig. 1 but endothelial cells in Supplementary Note 1; the model files use the prefix EP. Named 'Barrier cells' here.",
+    "The definitions of the activation rates (vma, vna, vEPaL, ...), the bleeding rate, trauma, blood pressure and oxygen saturation are not printed in the paper or supplement; they were read from the Zenodo model file, so those edges have basis 'model file'.",
+    "Endotoxin (pe) is a leftover of the parent model: its dose is zero and a comment in the model file says the term does nothing. Its one edge (inhibits eNOS) is kept because it is in the printed equation.",
+    "Pig and human files differ only slightly: the pig file has no vasopressor term, uses a urination-controlled volume return instead of k_bv_control, and a slightly different oxygen-saturation formula. Edges follow the human file.",
+    "Supplementary Note 1 says red blood cells 'may play a role in oxygenation status'; no such term exists in the equations or model files, so no edge is drawn.",
+    "The node 'Tissue damage' is the model's composite 'Damage' score (blood pressure, oxygen saturation, IL-6, trauma), a clinical outcome measure, not a tissue state that feeds back on inflammation."
+  ]
+}
