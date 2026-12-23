@@ -768,6 +768,7 @@ fn ModelDetail(
     });
 
     let for_validation = entry.clone();
+    let save_id = entry.id.clone();
     let model_body = move || match model.get() {
         Status::Loading => view! { <p class="note">"Downloading the model..."</p> }.into_any(),
         Status::Failed(e) => view! { <p class="error">{e}</p> }.into_any(),
@@ -791,6 +792,7 @@ fn ModelDetail(
                     (None, Some(_)) => Some("As written by the model's author."),
                     _ => None,
                 };
+                let file_name = save_name(&save_id, rewritten.is_some(), "ant");
                 let text = match (rewritten, &m.written) {
                     (Some(r), _) => Ok(r.antimony.clone()),
                     (None, Some(written)) => Ok(written.clone()),
@@ -801,7 +803,7 @@ fn ModelDetail(
                     Ok(text) => view! {
                         <RewriteBar rewrite=rewrite />
                         {note.map(|n| view! { <p class="note">{n}</p> })}
-                        {code_view(text)}
+                        {code_view(text, file_name)}
                     }
                     .into_any(),
                 }
@@ -810,12 +812,12 @@ fn ModelDetail(
                 Some(r) => view! {
                     <RewriteBar rewrite=rewrite />
                     <p class="note">"Rewritten by this page; the SBML file link above is the original."</p>
-                    {code_view(r.xml.clone())}
+                    {code_view(r.xml.clone(), save_name(&save_id, true, "xml"))}
                 }
                 .into_any(),
                 None => view! {
                     <RewriteBar rewrite=rewrite />
-                    {code_view(m.xml.clone())}
+                    {code_view(m.xml.clone(), save_name(&save_id, false, "xml"))}
                 }
                 .into_any(),
             },
@@ -1055,6 +1057,45 @@ fn statistics_view(m: &LoadedModel, rewritten: Option<ModelStats>) -> impl IntoV
     .into_any()
 }
 
+/// The name a model's text is saved under: its id, made safe for a file
+/// name, with `-rewritten` when the rewrite options changed it.
+fn save_name(id: &str, rewritten: bool, extension: &str) -> String {
+    let stem: String = id
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') { c } else { '_' })
+        .collect();
+    let stem = if stem.trim_matches(['_', '.']).is_empty() { "model".to_string() } else { stem };
+    let suffix = if rewritten { "-rewritten" } else { "" };
+    format!("{stem}{suffix}.{extension}")
+}
+
+/// Saves `text` as a file in the reader's downloads, without a server.
+fn save_file(name: &str, text: &str) {
+    use wasm_bindgen::JsCast;
+    let Some(document) = web_sys::window().and_then(|w| w.document()) else { return };
+    let options = web_sys::BlobPropertyBag::new();
+    options.set_type(if name.ends_with(".xml") { "application/xml" } else { "text/plain" });
+    let parts = js_sys::Array::of1(&wasm_bindgen::JsValue::from_str(text));
+    let Ok(blob) = web_sys::Blob::new_with_str_sequence_and_options(&parts, &options) else { return };
+    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else { return };
+    if let Some(link) = document
+        .create_element("a")
+        .ok()
+        .and_then(|e| e.dyn_into::<web_sys::HtmlAnchorElement>().ok())
+    {
+        link.set_href(&url);
+        link.set_download(name);
+        link.click();
+    }
+    // Released once the download has had time to start.
+    let release = wasm_bindgen::closure::Closure::once_into_js(move || {
+        let _ = web_sys::Url::revoke_object_url(&url);
+    });
+    if let Some(w) = web_sys::window() {
+        let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(release.unchecked_ref(), 10_000);
+    }
+}
+
 /// Lines in each piece of a code view.
 const CHUNK_LINES: usize = 500;
 
@@ -1071,20 +1112,30 @@ fn chunks(text: &str) -> Vec<(String, usize)> {
 /// A block of text with a button that copies it. The text is shown in
 /// pieces the browser can skip while they are off screen: a model's SBML can
 /// run to hundreds of thousands of lines, which as one block stalls scrolling.
-fn code_view(text: String) -> impl IntoView {
+fn code_view(text: String, file_name: String) -> impl IntoView {
     let copied = RwSignal::new(false);
     let pieces = chunks(&text);
-    let to_copy = text;
+    let to_copy = Arc::new(text);
+    let to_save = to_copy.clone();
     view! {
         <div class="code-block">
-            <button class="copy" on:click=move |_| {
-                if let Some(w) = web_sys::window() {
-                    let _ = w.navigator().clipboard().write_text(&to_copy);
-                    copied.set(true);
-                }
-            }>
-                {move || if copied.get() { "Copied" } else { "Copy" }}
-            </button>
+            <div class="code-actions">
+                <button
+                    class="copy"
+                    title=format!("Save as {file_name}")
+                    on:click=move |_| save_file(&file_name, &to_save)
+                >
+                    "Save"
+                </button>
+                <button class="copy" on:click=move |_| {
+                    if let Some(w) = web_sys::window() {
+                        let _ = w.navigator().clipboard().write_text(&to_copy);
+                        copied.set(true);
+                    }
+                }>
+                    {move || if copied.get() { "Copied" } else { "Copy" }}
+                </button>
+            </div>
             <div class="code">
                 {pieces
                     .into_iter()
@@ -1126,6 +1177,14 @@ fn set_hash(id: &str) {
 #[cfg(test)]
 mod tests {
     use super::{LoadedModel, chunks};
+
+    #[test]
+    fn save_names() {
+        assert_eq!(super::save_name("BIOMD0000000012", false, "xml"), "BIOMD0000000012.xml");
+        assert_eq!(super::save_name("BIOMD0000000012", true, "ant"), "BIOMD0000000012-rewritten.ant");
+        assert_eq!(super::save_name("sub/my model", false, "ant"), "sub_my_model.ant");
+        assert_eq!(super::save_name("", false, "xml"), "model.xml");
+    }
 
     #[test]
     fn chunks_keep_every_line() {

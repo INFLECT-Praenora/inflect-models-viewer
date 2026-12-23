@@ -50,7 +50,10 @@ Each model has these tabs:
   encodes it and where in the paper that term is written; click to keep it,
   and drag a species to move it. The same network is listed as tables below
   the picture.
-- **Antimony** and **SBML**: the model itself, with a **Copy** button.
+- **Antimony** and **SBML**: the model itself, with **Save** and **Copy**
+  buttons. **Save** downloads what is shown as `<model id>.ant` or
+  `<model id>.xml`, or `<model id>-rewritten...` when rewrite options are
+  ticked.
 
 To share a model, copy the address from your browser while it is open.
 
