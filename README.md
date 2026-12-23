@@ -48,8 +48,10 @@ Each model has these tabs:
   from its SBML (see [Networks](#networks)).
   Point at a species or a connection to see what it is, the model term that
   encodes it and where in the paper that term is written; click to keep it,
-  and drag a species to move it. The same network is listed as tables below
-  the picture.
+  and drag a species to move it. Type in **Find a species** to pick out the
+  species whose name or symbol matches (case and punctuation are ignored, so
+  `il6` finds IL-6), with their connections; Enter shows the first, Escape
+  clears. The same network is listed as tables below the picture.
 - **Antimony** and **SBML**: the model itself, with **Save** and **Copy**
   buttons. **Save** downloads what is shown as `<model id>.ant` or
   `<model id>.xml`, or `<model id>-rewritten...` when rewrite options are
