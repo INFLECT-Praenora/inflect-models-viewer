@@ -78,6 +78,10 @@ struct Context<'a> {
     samples: Vec<Vec<f64>>,
     /// Assignment rules of what is not a ball, seen through.
     assign: HashMap<String, &'a Math>,
+    /// The balls each of those rules reads, directly or not.
+    depends: HashMap<String, HashSet<usize>>,
+    /// Each rule's value at each sample point, with no ball moved.
+    cache: RefCell<Vec<HashMap<String, f64>>>,
     /// The local parameters of the reaction being read.
     locals: RefCell<HashMap<String, f64>>,
     sample: Cell<usize>,
@@ -98,6 +102,15 @@ impl Context<'_> {
             });
         }
         if let Some(math) = self.assign.get(id) {
+            // A rule that does not read the moved ball has its value at the
+            // sample point, worked out once.
+            let fixed = match self.moved.get() {
+                Some((j, _)) => !self.depends.get(id).is_some_and(|d| d.contains(&j)),
+                None => true,
+            };
+            if fixed && let Some(&v) = self.cache.borrow()[self.sample.get()].get(id) {
+                return Some(v);
+            }
             // A loop of assignment rules is not valid SBML; stop it anyway.
             if self.depth.get() > 64 {
                 return None;
@@ -105,6 +118,9 @@ impl Context<'_> {
             self.depth.set(self.depth.get() + 1);
             let v = self.eval(math);
             self.depth.set(self.depth.get() - 1);
+            if fixed {
+                self.cache.borrow_mut()[self.sample.get()].insert(id.to_string(), v);
+            }
             return Some(v);
         }
         self.base.get(id).copied()
@@ -273,16 +289,19 @@ pub fn derive(model: &Model) -> Network {
             _ => None,
         })
         .collect();
-    let cx = Context {
+    let mut cx = Context {
         base,
         nodes,
+        cache: RefCell::new(vec![HashMap::new(); samples.len()]),
         samples,
         assign,
+        depends: HashMap::new(),
         locals: RefCell::new(HashMap::new()),
         sample: Cell::new(0),
         moved: Cell::new(None),
         depth: Cell::new(0),
     };
+    cx.depends = cx.assign.keys().map(|id| (id.clone(), cx.reads(&Math::ident(id)).into_iter().collect())).collect();
 
     let names: Vec<String> = ids
         .iter()
@@ -388,13 +407,13 @@ pub fn derive(model: &Model) -> Network {
 
     // Merge connections with the same ends and sign, keeping where each is.
     let mut edges: Vec<(Found, Vec<String>)> = Vec::new();
+    let mut index: HashMap<(usize, usize, &str), usize> = HashMap::new();
     for f in found {
-        match edges
-            .iter_mut()
-            .find(|(e, _)| e.source == f.source && e.target == f.target && e.effect.map(Effect::sign) == f.effect.map(Effect::sign))
-        {
-            Some((_, places)) => places.push(f.location),
+        let key = (f.source, f.target, f.effect.map_or("flow", Effect::sign));
+        match index.get(&key) {
+            Some(&k) => edges[k].1.push(f.location),
             None => {
+                index.insert(key, edges.len());
                 let place = f.location.clone();
                 edges.push((f, vec![place]));
             }
