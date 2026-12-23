@@ -664,12 +664,18 @@ fn ModelDetail(
     rewrite: RwSignal<transform::Options>,
 ) -> impl IntoView {
     let validation = entry.validation.is_some();
+    // A hand-written network, from the paper.
     let has_network = !entry.network.is_empty();
+    // Any model that can be read has a network worked out from its SBML.
+    let readable = Memo::new(move |_| {
+        model.with(|m| matches!(m, Status::Ready(m) if m.document.as_ref().is_some_and(|d| d.model.is_some())))
+    });
+    let has_tab = move || has_network || readable.get();
     // The tab stays from model to model, but not every model has validation
     // or a network.
     let shown = move || match tab.get() {
         Tab::Validation if !validation => Tab::Statistics,
-        Tab::Network if !has_network => Tab::Statistics,
+        Tab::Network if !has_tab() => Tab::Statistics,
         other => other,
     };
 
@@ -688,10 +694,59 @@ fn ModelDetail(
             });
         });
     }
-    let network_body = move || match network.get() {
-        Status::Loading => view! { <p class="note">"Downloading the network..."</p> }.into_any(),
-        Status::Failed(e) => view! { <p class="error">{e}</p> }.into_any(),
-        Status::Ready(net) => view! { <NetworkView net=net /> }.into_any(),
+    // The worked-out network, made only when it is looked at.
+    let from_sbml = RwSignal::new(false);
+    let derived_shown = move || !has_network || from_sbml.get();
+    let derived = Memo::new(move |_| {
+        if !derived_shown() {
+            return None;
+        }
+        model.with(|m| match m {
+            Status::Ready(m) => m
+                .document
+                .as_ref()
+                .and_then(|d| d.model.as_ref())
+                .map(|model| Arc::new(crate::derive::derive(model))),
+            _ => None,
+        })
+    });
+    let network_body = move || {
+        let switch = has_network.then(|| {
+            let choice = move |sbml: bool, label: &'static str| {
+                view! {
+                    <button class="example" class:active=move || from_sbml.get() == sbml on:click=move |_| from_sbml.set(sbml)>
+                        {label}
+                    </button>
+                }
+            };
+            view! {
+                <div class="net-source">
+                    {choice(false, "From the paper")}
+                    {choice(true, "From the SBML (automatic)")}
+                </div>
+            }
+        });
+        let content = if derived_shown() {
+            match derived.get() {
+                Some(net) if net.edges.is_empty() => view! {
+                    <p class="note">"No connections found: no reaction or rule of this model links one species to another."</p>
+                }
+                .into_any(),
+                Some(net) => view! { <NetworkView net=net /> }.into_any(),
+                None => match model.get() {
+                    Status::Failed(e) => view! { <p class="error">{e}</p> }.into_any(),
+                    Status::Ready(_) => view! { <p class="note">"The model could not be read, so it has no network."</p> }.into_any(),
+                    Status::Loading => view! { <p class="note">"Downloading the model..."</p> }.into_any(),
+                },
+            }
+        } else {
+            match network.get() {
+                Status::Loading => view! { <p class="note">"Downloading the network..."</p> }.into_any(),
+                Status::Failed(e) => view! { <p class="error">{e}</p> }.into_any(),
+                Status::Ready(net) => view! { <NetworkView net=net /> }.into_any(),
+            }
+        };
+        view! { {switch} {content} }
     };
     let tab_button = move |which: Tab, label: &'static str| {
         view! {
@@ -813,7 +868,7 @@ fn ModelDetail(
             <nav class="tabs">
                 {validation.then(|| tab_button(Tab::Validation, "Validation"))}
                 {tab_button(Tab::Statistics, "Statistics")}
-                {has_network.then(|| tab_button(Tab::Network, "Network"))}
+                {move || has_tab().then(|| tab_button(Tab::Network, "Network"))}
                 {tab_button(Tab::Antimony, "Antimony")}
                 {tab_button(Tab::Sbml, "SBML")}
             </nav>

@@ -24,6 +24,7 @@ fn sign_class(sign: Sign) -> &'static str {
         Sign::Up => "e-up",
         Sign::Down => "e-down",
         Sign::Flow => "e-flow",
+        Sign::Mixed => "e-mixed",
     }
 }
 
@@ -32,6 +33,7 @@ fn marker(sign: Sign) -> &'static str {
         Sign::Up => "url(#net-up)",
         Sign::Down => "url(#net-down)",
         Sign::Flow => "url(#net-flow)",
+        Sign::Mixed => "url(#net-mixed)",
     }
 }
 
@@ -40,12 +42,22 @@ fn sign_word(sign: Sign) -> &'static str {
         Sign::Up => "increases",
         Sign::Down => "decreases",
         Sign::Flow => "becomes",
+        Sign::Mixed => "either way",
     }
 }
 
+/// Larger networks are listed in the tables, not drawn.
+const MAX_DRAWN: usize = 150;
+
 #[component]
 pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
-    let layout = network::layout(&net);
+    // A network too large to draw is only listed: no layout is made for it.
+    let drawn = net.nodes.len() <= MAX_DRAWN;
+    let layout = if drawn {
+        network::layout(&net)
+    } else {
+        network::Layout { positions: vec![(0.0, 0.0); net.nodes.len()], width: 1.0, height: 1.0 }
+    };
     let (width, height) = (layout.width, layout.height);
     let links = Arc::new(net.links());
     let labels: Arc<Vec<String>> = Arc::new((0..net.nodes.len()).map(|i| net.label(i)).collect());
@@ -117,7 +129,7 @@ pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
         }
     };
 
-    let edges_view = (0..net.edges.len())
+    let edges_view = (0..if drawn { net.edges.len() } else { 0 })
         .map(|j| {
             let sign = net.edges[j].sign();
             let lit = edge_lit.clone();
@@ -138,7 +150,7 @@ pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
         })
         .collect_view();
 
-    let nodes_view = (0..net.nodes.len())
+    let nodes_view = (0..if drawn { net.nodes.len() } else { 0 })
         .map(|i| {
             let lit = node_lit.clone();
             let lines = network::label_lines(&labels[i]);
@@ -184,7 +196,7 @@ pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
     let mut groups: Vec<usize> = net.nodes.iter().map(|n| network::group(&n.kind)).collect();
     groups.sort_unstable();
     groups.dedup();
-    let signs: Vec<Sign> = [Sign::Up, Sign::Down, Sign::Flow]
+    let signs: Vec<Sign> = [Sign::Up, Sign::Down, Sign::Flow, Sign::Mixed]
         .into_iter()
         .filter(|s| net.edges.iter().any(|e| e.sign() == *s))
         .collect();
@@ -253,6 +265,7 @@ pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
         .collect::<Vec<_>>()
         .join(", ");
     let coverage = match net.coverage.as_str() {
+        "derived" => String::new(),
         "complete" => "Every interaction term of the model is listed.".to_string(),
         "partial" => "Only part of the model is listed.".to_string(),
         "none" => "No connections could be read from this model.".to_string(),
@@ -261,17 +274,30 @@ pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
 
     view! {
         <div class="network">
-            <p class="note">
-                "Which species changes which, as written by hand from the paper's equations ("
-                <a href=SOURCE_URL target="_blank" rel="noopener">"about these networks"</a>
-                "). It is not derived from this model's SBML. Each connection names its model term and "
-                "where it is written: check it there."
-                {(!net.source_url.is_empty()).then(|| view! {
-                    " "
-                    <a href=net.source_url.clone() target="_blank" rel="noopener">"Connection file"</a>
-                    "."
-                })}
-            </p>
+            {if net.derived {
+                view! {
+                    <p class="note">
+                        "Which species changes which, worked out by this page from the model's reactions "
+                        "and rules. It has not been checked against the paper: read how below."
+                    </p>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <p class="note">
+                        "Which species changes which, as written by hand from the paper's equations ("
+                        <a href=SOURCE_URL target="_blank" rel="noopener">"about these networks"</a>
+                        "). It is not derived from this model's SBML. Each connection names its model term and "
+                        "where it is written: check it there."
+                        {(!net.source_url.is_empty()).then(|| view! {
+                            " "
+                            <a href=net.source_url.clone() target="_blank" rel="noopener">"Connection file"</a>
+                            "."
+                        })}
+                    </p>
+                }
+                .into_any()
+            }}
             {(!heading.is_empty()).then(|| view! { <h3>{heading}</h3> })}
             {(!model.scope.is_empty()).then(|| view! { <p>{model.scope.clone()}</p> })}
             <p class="net-counts">
@@ -307,7 +333,12 @@ pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
                 }).collect_view()}
             </div>
 
-            <div class="net-main">
+            {(!drawn).then(|| view! {
+                <p class="note">
+                    {format!("Too many species to draw ({}, more than {MAX_DRAWN}): the connections are listed below.", net.nodes.len())}
+                </p>
+            })}
+            <div class="net-main" class:hidden=!drawn>
                 <div class="net-figure">
                     <svg
                         node_ref=svg_ref
@@ -330,6 +361,9 @@ pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
                             <marker id="net-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                                 <path class="m-flow" d="M 1 1 L 9 5 L 1 9" />
                             </marker>
+                            <marker id="net-mixed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                                <circle class="m-mixed" cx="5" cy="5" r="3.5" />
+                            </marker>
                         </defs>
                         <rect class="net-bg" width=width height=height on:click=move |_| picked.set(None) />
                         {edges_view}
@@ -341,7 +375,9 @@ pub fn NetworkView(net: Arc<Network>) -> impl IntoView {
 
             {(!net.flags.is_empty()).then(|| view! {
                 <details class="net-table">
-                    <summary>{format!("Notes for reviewers ({})", net.flags.len())}</summary>
+                    <summary>
+                    {if net.derived { "How this was worked out".to_string() } else { format!("Notes for reviewers ({})", net.flags.len()) }}
+                </summary>
                     <ul>{net.flags.iter().map(|f| view! { <li>{f.clone()}</li> }).collect_view()}</ul>
                 </details>
             })}

@@ -40,9 +40,12 @@ Each model has these tabs:
   to reproduce.
 - **Statistics**: the kind of model, and how many species, reactions,
   parameters, rules and so on it has.
-- **Network** (validated models that have one): which species changes which,
-  drawn as balls and sticks. An arrow means the source increases the target,
-  a bar that it decreases it, and a dashed line that one becomes the other.
+- **Network**: which species changes which, drawn as balls and sticks. An
+  arrow means the source increases the target, a bar that it decreases it, a
+  dashed line that one becomes the other, and a line ending in a circle that
+  it acts either way. Validated models have a network written by hand from
+  their paper; every model, including a file you open, also has one worked out
+  from its SBML (see [Networks](#networks)).
   Point at a species or a connection to see what it is, the model term that
   encodes it and where in the paper that term is written; click to keep it,
   and drag a species to move it. The same network is listed as tables below
@@ -145,8 +148,11 @@ Models come from two places, and a label beside each name says which:
 
 ## Networks
 
-The Network tab draws the connection files in the [`networks`](networks)
-folder: one file per paper, written by hand from the paper's equations, that
+There are two kinds of network, and a model with both has a switch between
+them.
+
+**From the paper.** The Network tab draws the connection files in the
+[`networks`](networks) folder: one file per paper, written by hand from the paper's equations, that
 lists the model's species and which changes which. They are not derived from
 the SBML, so check a connection against the term and page it names. A file is
 joined to a validated model by its DOI, so the two models of one paper share
@@ -156,6 +162,29 @@ The files are copies from the INFLECT network demo by Michael Getz, kept here
 so that the website does not depend on a personal repository.
 [`networks/README.md`](networks/README.md) says where they come from and how to
 add or correct one.
+
+**From the SBML (automatic).** Every model that can be read also has a network
+worked out by the page from its reactions and rules. It is shown for models
+with no hand-written network, so a model added to either place gets one
+without any extra work:
+
+- The balls are the model's species, and the variables its rate rules set.
+  Constant parameters are not drawn; a parameter set by an assignment rule is
+  followed through to what its rule reads.
+- A reaction draws a "becomes" line from each species it uses up to each it
+  makes, and a line from every other species in its rate law to what it makes
+  (or, for a reaction that only removes, to what it removes).
+- A rate or assignment rule draws a line from each species in its formula to
+  the variable it sets.
+- The sign is found by evaluating the formula at a dozen sample points around
+  the model's starting values: it is "increases" or "decreases" when the
+  formula always moves the same way, "either way" when it changes direction,
+  and "affects" when no change is seen (for example, a term switched off by an
+  event).
+- A species' effect on itself, such as decay, is not drawn.
+
+The names are the model's own (`Nstar`, `C_A`), there are no references to the
+paper, and nothing has been checked by a person, which the page says.
 
 ## If something goes wrong
 
@@ -224,6 +253,7 @@ offline.
 | `src/metadata.rs` | reads the metadata from an SBML file |
 | `src/stats.rs` | the statistics |
 | `src/network.rs` | the network files' format, and the layout of the drawing |
+| `src/derive.rs` | the network worked out from a model's SBML |
 | `src/network_view.rs` | the Network tab |
 | `src/transform.rs` | the rewrite options above the Antimony and SBML |
 | `src/antimony.rs` | tidies the Antimony converted from SBML |

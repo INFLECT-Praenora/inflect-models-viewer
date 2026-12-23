@@ -5,6 +5,7 @@
 pub mod antimony;
 pub mod app;
 pub mod cache;
+pub mod derive;
 pub mod metadata;
 pub mod network;
 pub mod network_view;

@@ -361,6 +361,13 @@ details.inline[open] p { color: var(--text); }
 .sign.e-down { color: var(--e-down); }
 .sign.e-flow { color: var(--muted); }
 
+.net-source { display: flex; gap: 8px; margin: 0 0 12px; }
+.example.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+.net-main.hidden { display: none; }
+.ball.g7 { fill: var(--g0); }
+.net-edge .e-mixed { stroke: var(--e-flow); }
+.m-mixed { fill: var(--bg); stroke: var(--e-flow); stroke-width: 1.8; }
+.sign.e-mixed { color: var(--muted); }
 .net-table { margin-top: 12px; }
 .net-table summary { cursor: pointer; color: var(--muted); }
 .net-table table { margin-top: 6px; font-size: 13px; }

@@ -28,6 +28,9 @@ pub struct Network {
     pub edges: Vec<Edge>,
     /// Where the connection file can be read, if known.
     pub source_url: String,
+    /// Worked out from the SBML by this page ([`crate::derive`]), not
+    /// written by hand.
+    pub derived: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -60,7 +63,7 @@ pub struct Edge {
     /// `produces`, `activates`, `recruits`, `proliferation`, `becomes`,
     /// `infects`, `inhibits`, `kills` or `binds`.
     pub relation: String,
-    /// `+`, `-` or `flow`: the effect on the target.
+    /// `+`, `-`, `flow`, or `mixed` (either way): the effect on the target.
     pub sign: String,
     pub detail: String,
     pub term: String,
@@ -75,6 +78,8 @@ pub enum Sign {
     Up,
     Down,
     Flow,
+    /// Up or down, depending on the state of the model.
+    Mixed,
 }
 
 impl Edge {
@@ -82,13 +87,14 @@ impl Edge {
         match self.sign.trim() {
             "+" => Sign::Up,
             "-" => Sign::Down,
-            _ => Sign::Flow,
+            "flow" => Sign::Flow,
+            _ => Sign::Mixed,
         }
     }
 }
 
 /// The groups of node kinds that get a colour, in the order of the colours.
-pub const GROUPS: [&str; 7] = [
+pub const GROUPS: [&str; 8] = [
     "Cells",
     "Pathogens",
     "Mediators and hormones",
@@ -96,6 +102,7 @@ pub const GROUPS: [&str; 7] = [
     "Tissue and physiology",
     "Drugs and signals",
     "Other",
+    "Model variables",
 ];
 
 /// The index in [`GROUPS`] of a node kind.
@@ -107,6 +114,7 @@ pub fn group(kind: &str) -> usize {
         "intracellular" => 3,
         "tissue" | "physiology" => 4,
         "drug" | "signal" => 5,
+        "variable" => 7,
         _ => 6,
     }
 }
